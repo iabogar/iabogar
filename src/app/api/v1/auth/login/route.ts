@@ -1,24 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/turso";
-import { verifyPassword, generateToken } from "@/lib/auth";
-import { z } from "zod";
-
-const loginSchema = z.object({
-  email: z.string().email("Email inválido"),
-  password: z.string().min(1, "La contraseña es requerida"),
-});
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const data = loginSchema.parse(body);
+    const { email, password } = body;
+
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "VALIDATION_ERROR", message: "Email y contraseña son requeridos" },
+        { status: 400 }
+      );
+    }
 
     const db = getDb();
 
-    // Buscar abogado por email
     const result = await db.execute({
       sql: "SELECT * FROM abogados WHERE email = ?",
-      args: [data.email],
+      args: [email],
     });
 
     if (result.rows.length === 0) {
@@ -28,20 +29,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const abogado = result.rows[0];
+    const abogado = result.rows[0] as any;
 
-    // Verificar contraseña
-    const isValid = await verifyPassword(data.password, abogado.password);
+    // 🔑 Fix: convertir a string explícitamente
+    const passwordHash = String(abogado.password || "");
+    const passwordValid = await bcrypt.compare(password, passwordHash);
 
-    if (!isValid) {
+    if (!passwordValid) {
       return NextResponse.json(
         { error: "INVALID_CREDENTIALS", message: "Email o contraseña incorrectos" },
         { status: 401 }
       );
     }
 
-    // Generar token
-    const token = generateToken(abogado.id, abogado.email);
+    const JWT_SECRET = process.env.JWT_SECRET || "super_secreto_iabogar_2026_cambio_esto_en_produccion";
+
+    // 🔑 Fix: convertir id a string
+    const token = jwt.sign(
+      { id: String(abogado.id), email: abogado.email },
+      JWT_SECRET,
+      { expiresIn: "7d" }
+    );
 
     return NextResponse.json(
       {
@@ -49,26 +57,17 @@ export async function POST(req: NextRequest) {
         token,
         abogado: {
           id: abogado.id,
-          email: abogado.email,
           nombre: abogado.nombre,
-          especialidad: abogado.especialidad,
-          tarjeta_profesional: abogado.tarjeta_profesional,
+          email: abogado.email,
+          plan_id: abogado.plan_id,
         },
       },
-      {
-        headers: { "Content-Type": "application/json; charset=utf-8" },
-      }
+      { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: "VALIDATION_ERROR", details: error.issues },
-        { status: 400 }
-      );
-    }
+  } catch (error: any) {
     console.error("Error en login:", error);
     return NextResponse.json(
-      { error: "INTERNAL_ERROR", message: "Error al iniciar sesión" },
+      { error: "INTERNAL_ERROR", message: error.message },
       { status: 500 }
     );
   }

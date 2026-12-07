@@ -10,10 +10,10 @@ const anthropic = new Anthropic({
 });
 
 const MODELOS_POSIBLES = [
-  "claude-sonnet-5-5",
-  "claude-haiku-5-5",
-  "claude-opus-5-5",
-  "claude-fable-5-2",
+  "claude-sonnet-4-20250514",
+  "claude-3-5-sonnet-20241022",
+  "claude-3-5-haiku-20241022",
+  "claude-3-opus-20240229",
 ];
 
 async function diagnosticarYObtenerModelo(): Promise<string> {
@@ -94,7 +94,6 @@ async function buscarContextoRAG(asunto: string, contenido: string) {
   return { normasTexto, sentenciasTexto, glosarioTexto };
 }
 
-// 🔑 FUNCIÓN CLAVE: Generar respuesta con continuación automática
 async function generarRespuestaCompleta(
   model: string,
   systemPrompt: string,
@@ -113,7 +112,6 @@ async function generarRespuestaCompleta(
       messages: mensajesActuales,
     });
 
-    // Extraer texto de la respuesta
     const textoBloque = response.content
       .filter((block) => block.type === "text")
       .map((block) => (block as any).text)
@@ -121,9 +119,7 @@ async function generarRespuestaCompleta(
 
     respuestaCompleta += textoBloque;
 
-    // 🔑 Verificar si se cortó (stop_reason === "max_tokens")
     if (response.stop_reason === "end_turn") {
-      // La respuesta está completa
       break;
     }
 
@@ -131,7 +127,6 @@ async function generarRespuestaCompleta(
       console.log(`⚠️ Respuesta cortada en intento ${intentos + 1}, continuando...`);
       intentos++;
 
-      // Agregar la respuesta parcial al historial y pedir continuación
       mensajesActuales.push({
         role: "assistant",
         content: textoBloque,
@@ -143,7 +138,6 @@ async function generarRespuestaCompleta(
       continue;
     }
 
-    // Otros casos: detener
     break;
   }
 
@@ -185,8 +179,18 @@ export async function POST(req: NextRequest) {
 
     const fasesData: any = {};
     for (const row of fasesResult.rows) {
-      try { fasesData[row.fase] = JSON.parse(String(row.datos)); }
-      catch { fasesData[row.fase] = { contenido: String(row.datos) }; }
+      try {
+        // 🔑 Fix: convertir fase a string de forma segura
+        const faseKey = String(row.fase || "");
+        if (faseKey) {
+          fasesData[faseKey] = JSON.parse(String(row.datos || "{}"));
+        }
+      } catch {
+        const faseKey = String(row.fase || "desconocida");
+        if (faseKey) {
+          fasesData[faseKey] = { contenido: String(row.datos || "") };
+        }
+      }
     }
 
     const textoBusqueda = `${expediente.asunto || ""} ${pregunta} ${Object.values(fasesData).map((d: any) => d?.contenido || "").join(" ")}`;
@@ -241,18 +245,15 @@ REGLAS:
 
     const MODELO = await diagnosticarYObtenerModelo();
 
-    // 🔑 Usar la función con continuación automática
     const respuesta = await generarRespuestaCompleta(MODELO, systemPrompt, mensajes);
 
     console.log(`\n💬 Chat IA - Respuesta completa: ${respuesta.length} caracteres`);
 
-    // Guardar mensaje del usuario
     await db.execute({
       sql: `INSERT INTO chat_mensajes (id, expediente_id, abogado_id, rol, contenido) VALUES (?, ?, ?, 'user', ?)`,
       args: [uuidv4(), expedienteId, auth.id, pregunta],
     });
 
-    // Guardar respuesta de la IA
     await db.execute({
       sql: `INSERT INTO chat_mensajes (id, expediente_id, abogado_id, rol, contenido) VALUES (?, ?, ?, 'assistant', ?)`,
       args: [uuidv4(), expedienteId, auth.id, respuesta],

@@ -9,7 +9,8 @@ interface Plantilla {
   descripcion: string;
   contenido: string;
   area: string;
-  usuario_id: string | null;
+  campos_requeridos?: string;
+  usuario_id?: string | null;
 }
 
 interface ModalPlantillasProps {
@@ -112,7 +113,7 @@ export default function ModalPlantillas({ abierto, onClose, tipoDocumento, onSel
             <div className="space-y-3">
               {plantillas.map((p) => {
                 const esSeleccionada = seleccionada?.id === p.id;
-                const esPropia = p.usuario_id !== null;
+                const esPropia = p.usuario_id !== null && p.usuario_id !== undefined;
                 return (
                   <button
                     key={p.id}
@@ -141,7 +142,7 @@ export default function ModalPlantillas({ abierto, onClose, tipoDocumento, onSel
                           <span className="px-2 py-0.5 rounded-full text-xs bg-white/10 text-white/60">
                             📂 {p.area}
                           </span>
-                          {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo, i) => (
+                          {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo: string, i: number) => (
                             <span key={i} className="px-2 py-0.5 rounded-full text-xs bg-white/5 text-white/40">
                               {campo.trim()}
                             </span>

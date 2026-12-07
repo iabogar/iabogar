@@ -12,7 +12,8 @@ interface Plantilla {
   descripcion: string;
   contenido: string;
   area: string;
-  usuario_id: string | null;
+  campos_requeridos?: string;
+  usuario_id?: string | null;
 }
 
 const TIPOS = [
@@ -44,7 +45,6 @@ export default function PlantillasPage() {
   const [busqueda, setBusqueda] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // Modal de crear/editar
   const [modalAbierto, setModalAbierto] = useState(false);
   const [editando, setEditando] = useState<Plantilla | null>(null);
   const [form, setForm] = useState({
@@ -183,7 +183,6 @@ export default function PlantillasPage() {
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/90" />
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        {/* Header */}
         <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -207,7 +206,6 @@ export default function PlantillasPage() {
         </header>
 
         <div className="max-w-7xl mx-auto px-6 py-6 w-full flex-1">
-          {/* Filtros */}
           <div className="rounded-2xl border border-white/20 backdrop-blur-md p-4 mb-6" style={{ background: "rgba(255,255,255,0.05)" }}>
             <div className="flex flex-wrap gap-3">
               <input
@@ -243,7 +241,6 @@ export default function PlantillasPage() {
             </div>
           </div>
 
-          {/* Lista de plantillas */}
           {loading ? (
             <div className="text-center py-12 text-white">⏳ Cargando plantillas...</div>
           ) : plantillasFiltradas.length === 0 ? (
@@ -263,7 +260,7 @@ export default function PlantillasPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {plantillasFiltradas.map((p) => {
                 const tipoInfo = TIPOS.find((t) => t.id === p.tipo);
-                const esPropia = p.usuario_id !== null;
+                const esPropia = p.usuario_id !== null && p.usuario_id !== undefined;
                 return (
                   <div
                     key={p.id}
@@ -286,7 +283,7 @@ export default function PlantillasPage() {
                     </div>
                     <p className="text-sm text-white/60 mb-4 line-clamp-2">{p.descripcion || "Sin descripción"}</p>
                     <div className="flex flex-wrap gap-1 mb-4">
-                      {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo, i) => (
+                      {(p.campos_requeridos || "").split(",").filter(Boolean).map((campo: string, i: number) => (
                         <span key={i} className="px-2 py-0.5 rounded-full text-xs bg-white/5 text-white/40">
                           {campo.trim()}
                         </span>
@@ -316,7 +313,6 @@ export default function PlantillasPage() {
         </div>
       </div>
 
-      {/* Modal crear/editar */}
       {modalAbierto && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div

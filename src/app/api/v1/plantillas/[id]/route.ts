@@ -3,18 +3,17 @@ import { getDb } from "@/lib/turso";
 import { requireAuth } from "@/lib/middleware";
 
 // PUT: Actualizar plantilla
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = requireAuth(req);
     if (auth instanceof NextResponse) return auth;
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const { nombre, descripcion, contenido, campos_requeridos, area } = body;
 
     const db = getDb();
 
-    // Verificar que la plantilla existe y pertenece al usuario
     const check = await db.execute({
       sql: "SELECT usuario_id FROM plantillas WHERE id = ?",
       args: [id],
@@ -50,12 +49,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 }
 
 // DELETE: Eliminar plantilla
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const auth = requireAuth(req);
     if (auth instanceof NextResponse) return auth;
 
-    const { id } = params;
+    const { id } = await params;
     const db = getDb();
 
     const check = await db.execute({
