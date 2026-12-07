@@ -1,3 +1,8 @@
+import "dotenv/config";
+import path from "path";
+import { config } from "dotenv";
+config({ path: path.resolve(process.cwd(), ".env.local") });
+
 import { getDb } from "../src/lib/turso";
 import { v4 as uuidv4 } from "uuid";
 

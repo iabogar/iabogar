@@ -1,412 +1,349 @@
-import { createClient } from "@libsql/client";
-import dotenv from "dotenv";
+import "dotenv/config";
+import path from "path";
+import { config } from "dotenv";
+config({ path: path.resolve(process.cwd(), ".env.local") });
 
-dotenv.config({ path: ".env.local" });
+import { getDb } from "../src/lib/turso";
+import { v4 as uuidv4 } from "uuid";
 
-const db = createClient({
-  url: process.env.TURSO_DATABASE_URL!,
-  authToken: process.env.TURSO_AUTH_TOKEN!,
-});
-
-const terminos = [
-  // ========== TÉRMINOS CONSTITUCIONALES ==========
+const terminosProcesales = [
+  // PROCESOS ADMINISTRATIVOS
   {
-    id: "term-001",
-    nombre: "Término para fallar tutela",
-    descripcion: "El juez constitucional debe fallar la acción de tutela dentro de este término",
+    nombre: "Término para interponer acción de nulidad y restablecimiento del derecho",
+    descripcion: "Plazo para demandar la nulidad de un acto administrativo y obtener el restablecimiento del derecho vulnerado.",
+    dias: 120,
+    tipo_dias: "calendario",
+    tipo_proceso: "administrativo",
+    norma_base: "Art. 136 Ley 1437 de 2011 (CPACA)",
+    area: "Administrativo",
+    aplicable_a: "Particular afectado por acto administrativo",
+    consecuencia: "Caducidad de la acción. El acto administrativo queda en firme y no puede ser atacado judicialmente.",
+  },
+  {
+    nombre: "Término para interponer acción de reparación directa",
+    descripcion: "Plazo para demandar al Estado por daños antijurídicos causados por la acción u omisión de la administración.",
+    dias: 120,
+    tipo_dias: "calendario",
+    tipo_proceso: "administrativo",
+    norma_base: "Art. 142 Ley 1437 de 2011 (CPACA)",
+    area: "Administrativo",
+    aplicable_a: "Persona lesionada por actuación estatal",
+    consecuencia: "Caducidad de la acción. Pérdida del derecho a la indemnización por daño antijurídico.",
+  },
+  {
+    nombre: "Término para interponer acción popular",
+    descripcion: "Plazo para solicitar la protección de derechos e intereses colectivos (ambiente, salud pública, moral administrativa, etc.).",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "constitucional",
+    norma_base: "Art. 5 Ley 472 de 1998",
+    area: "Constitucional",
+    aplicable_a: "Cualquier persona, entidad pública o privada",
+    consecuencia: "La acción popular es IMPRESCRIPTIBLE. No hay término para interponerla.",
+  },
+  {
+    nombre: "Término para interponer acción de grupo",
+    descripcion: "Plazo para que un grupo de personas afectadas por un mismo hecho demande la reparación de daños.",
+    dias: 120,
+    tipo_dias: "calendario",
+    tipo_proceso: "constitucional",
+    norma_base: "Art. 12 Ley 1428 de 2010",
+    area: "Constitucional",
+    aplicable_a: "Grupo de mínimo 20 personas afectadas",
+    consecuencia: "Caducidad de la acción. Pérdida del derecho a la indemnización colectiva.",
+  },
+
+  // PROCESOS DE FAMILIA
+  {
+    nombre: "Término para contestar demanda de divorcio",
+    descripcion: "Plazo para que el cónyuge demandado responda a la demanda de divorcio o cesación de efectos civiles.",
+    dias: 20,
+    tipo_dias: "habiles",
+    tipo_proceso: "familia",
+    norma_base: "Art. 393 Ley 1564 de 2012 (CGP)",
+    area: "Familia",
+    aplicable_a: "Cónyuge demandado",
+    consecuencia: "Se tienen por admitidos los hechos de la demanda (confesión ficta).",
+  },
+  {
+    nombre: "Término para interponer recurso de apelación en proceso de familia",
+    descripcion: "Plazo para impugnar la sentencia de primera instancia en procesos de familia.",
+    dias: 5,
+    tipo_dias: "habiles",
+    tipo_proceso: "familia",
+    norma_base: "Art. 328 Ley 1564 de 2012 (CGP)",
+    area: "Familia",
+    aplicable_a: "Cualquiera de las partes",
+    consecuencia: "Pérdida del derecho a impugnar. La sentencia queda ejecutoriada.",
+  },
+  {
+    nombre: "Término para demandar pensión alimenticia",
+    descripcion: "Plazo para solicitar judicialmente el pago de cuota alimentaria a favor de hijos, cónyuge o padres.",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "familia",
+    norma_base: "Art. 411, 420 Código de la Infancia y Adolescencia",
+    area: "Familia",
+    aplicable_a: "Acreedor alimentario o su representante legal",
+    consecuencia: "La acción de alimentos es IMPRESCRIPTIBLE. Puede demandarse en cualquier momento.",
+  },
+  {
+    nombre: "Término para contestar demanda de custodia y cuidado personal",
+    descripcion: "Plazo para que el progenitor demandado responda a la demanda de custodia de menores.",
     dias: 10,
     tipo_dias: "habiles",
-    tipo_proceso: "tutela",
-    norma_base: "Decreto 2591 de 1991, art. 11",
-    area: "constitucional",
-    aplicable_a: "juez",
-    consecuencia: "Vencido el término, se configura falta disciplinaria del juez",
+    tipo_proceso: "familia",
+    norma_base: "Art. 97 Ley 1098 de 2006",
+    area: "Familia",
+    aplicable_a: "Progenitor demandado",
+    consecuencia: "El juez decide con base en el interés superior del menor, sin contradicción efectiva.",
+  },
+
+  // PROCESOS LABORALES
+  {
+    nombre: "Término para demandar por despido injusto",
+    descripcion: "Plazo para solicitar la indemnización por terminación unilateral sin justa causa del contrato de trabajo.",
+    dias: 36,
+    tipo_dias: "calendario",
+    tipo_proceso: "laboral",
+    norma_base: "Art. 253 Código Sustantivo del Trabajo",
+    area: "Laboral",
+    aplicable_a: "Trabajador despedido",
+    consecuencia: "Prescripción de la acción. Pérdida del derecho a la indemnización por despido.",
   },
   {
-    id: "term-002",
-    nombre: "Término para impugnar tutela",
-    descripcion: "Término para impugnar el fallo de tutela ante el superior",
+    nombre: "Término para reclamar prestaciones sociales",
+    descripcion: "Plazo para demandar el pago de cesantías, prima, vacaciones e intereses no reconocidos al terminar el contrato.",
+    dias: 36,
+    tipo_dias: "calendario",
+    tipo_proceso: "laboral",
+    norma_base: "Art. 488 Código Sustantivo del Trabajo",
+    area: "Laboral",
+    aplicable_a: "Trabajador o sus herederos",
+    consecuencia: "Prescripción trienal. Pérdida del derecho a reclamar las prestaciones.",
+  },
+  {
+    nombre: "Término para demandar accidente de trabajo",
+    descripcion: "Plazo para reclamar indemnización por accidente laboral o enfermedad profesional.",
+    dias: 60,
+    tipo_dias: "calendario",
+    tipo_proceso: "laboral",
+    norma_base: "Art. 253 Código Sustantivo del Trabajo, Ley 1562 de 2012",
+    area: "Laboral",
+    aplicable_a: "Trabajador accidentado o sus beneficiarios",
+    consecuencia: "Prescripción. Pérdida del derecho a la indemnización plena de perjuicios.",
+  },
+  {
+    nombre: "Término para interponer recurso de apelación laboral",
+    descripcion: "Plazo para impugnar la sentencia de primera instancia en procesos laborales ordinarios.",
     dias: 3,
     tipo_dias: "habiles",
-    tipo_proceso: "tutela",
-    norma_base: "Decreto 2591 de 1991, art. 11",
-    area: "constitucional",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, el fallo queda en firme",
+    tipo_proceso: "laboral",
+    norma_base: "Art. 66 Código Procesal del Trabajo",
+    area: "Laboral",
+    aplicable_a: "Cualquiera de las partes",
+    consecuencia: "Pérdida del derecho a impugnar. La sentencia queda ejecutoriada.",
+  },
+
+  // PROCESOS PENALES
+  {
+    nombre: "Término para interponer recurso de reposición en proceso penal",
+    descripcion: "Plazo para solicitar que el mismo juez revoque o modifique su decisión.",
+    dias: 3,
+    tipo_dias: "habiles",
+    tipo_proceso: "penal",
+    norma_base: "Art. 463 Ley 906 de 2004",
+    area: "Penal",
+    aplicable_a: "Imputado, víctima o Ministerio Público",
+    consecuencia: "Pérdida del derecho a impugnar la decisión.",
   },
   {
-    id: "term-003",
-    nombre: "Término para resolver derecho de petición",
-    descripcion: "Término general para que la entidad responda un derecho de petición",
+    nombre: "Término para interponer recurso de apelación en proceso penal",
+    descripcion: "Plazo para impugnar decisiones del juez de conocimiento ante el superior jerárquico.",
+    dias: 5,
+    tipo_dias: "habiles",
+    tipo_proceso: "penal",
+    norma_base: "Art. 464 Ley 906 de 2004",
+    area: "Penal",
+    aplicable_a: "Imputado, víctima, Ministerio Público",
+    consecuencia: "Pérdida del derecho a impugnar. La decisión queda en firme.",
+  },
+  {
+    nombre: "Término para solicitar prescripción de la acción penal",
+    descripcion: "Plazo máximo para que el Estado persiga penalmente un delito. Varía según la pena máxima del delito.",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "penal",
+    norma_base: "Art. 83, 84 Código Penal (Ley 599 de 2000)",
+    area: "Penal",
+    aplicable_a: "Imputado (puede solicitarla en cualquier etapa)",
+    consecuencia: "La prescripción es IMPRESCRIPTIBLE como derecho del procesado. Se puede solicitar en cualquier momento.",
+  },
+
+  // PROCESOS DE EJECUCIÓN
+  {
+    nombre: "Término para oponer excepciones en proceso ejecutivo",
+    descripcion: "Plazo para que el ejecutado se defienda contra un título ejecutivo (cheque, pagaré, sentencia).",
+    dias: 10,
+    tipo_dias: "habiles",
+    tipo_proceso: "ejecutivo",
+    norma_base: "Art. 442 Ley 1564 de 2012 (CGP)",
+    area: "Procedimental",
+    aplicable_a: "Ejecutado (deudor)",
+    consecuencia: "Pérdida del derecho a oponer excepciones. Continúa el remate de bienes.",
+  },
+  {
+    nombre: "Término para solicitar remate en proceso ejecutivo",
+    descripcion: "Plazo para pedir que se subasten los bienes embargados cuando el deudor no paga.",
     dias: 15,
     tipo_dias: "habiles",
-    tipo_proceso: "derecho_peticion",
-    norma_base: "Ley 1755 de 2015, art. 14",
-    area: "constitucional",
-    aplicable_a: "entidad",
-    consecuencia: "Vencido el término, opera silencio administrativo negativo y se puede interponer tutela",
-  },
-  {
-    id: "term-004",
-    nombre: "Término para resolver petición de documentos",
-    descripcion: "Término especial cuando se solicitan copias o documentos",
-    dias: 10,
-    tipo_dias: "habiles",
-    tipo_proceso: "derecho_peticion",
-    norma_base: "Ley 1755 de 2015, art. 14",
-    area: "constitucional",
-    aplicable_a: "entidad",
-    consecuencia: "Vencido el término, se puede interponer tutela por violación al derecho de petición",
+    tipo_proceso: "ejecutivo",
+    norma_base: "Art. 455 Ley 1564 de 2012 (CGP)",
+    area: "Procedimental",
+    aplicable_a: "Ejecutante (acreedor)",
+    consecuencia: "Pérdida del derecho a solicitar remate. El proceso puede terminar por desistimiento tácito.",
   },
 
-  // ========== TÉRMINOS ADMINISTRATIVOS ==========
+  // PROCESOS SUCESORIOS
   {
-    id: "term-005",
-    nombre: "Caducidad de la acción de nulidad",
-    descripcion: "Término para interponer acción de nulidad y restablecimiento del derecho",
-    dias: 120,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_administrativa",
-    norma_base: "CPACA (Ley 1437/2011), art. 164",
-    area: "administrativo",
-    aplicable_a: "demandante",
-    consecuencia: "Vencido el término, se pierde el derecho a demandar la nulidad del acto",
+    nombre: "Término para aceptar o repudiar herencia",
+    descripcion: "Plazo para que los herederos manifiesten su voluntad de aceptar o rechazar la herencia.",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "sucesorio",
+    norma_base: "Art. 1003, 1004 Código Civil",
+    area: "Civil",
+    aplicable_a: "Herederos y legatarios",
+    consecuencia: "La aceptación es IRREVOCABLE una vez hecha. No hay término fijo pero se requiere para iniciar la sucesión.",
   },
   {
-    id: "term-006",
-    nombre: "Término para interponer recurso de reposición",
-    descripcion: "Término para interponer recurso de reposición contra actos administrativos",
+    nombre: "Término para impugnar testamento",
+    descripcion: "Plazo para solicitar la nulidad de un testamento por vicios en su formación.",
     dias: 10,
     tipo_dias: "habiles",
-    tipo_proceso: "recurso_administrativo",
-    norma_base: "CPACA (Ley 1437/2011), art. 77",
-    area: "administrativo",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, el acto queda en firme",
-  },
-  {
-    id: "term-007",
-    nombre: "Término para interponer recurso de apelación",
-    descripcion: "Término para apelar actos administrativos",
-    dias: 10,
-    tipo_dias: "habiles",
-    tipo_proceso: "recurso_administrativo",
-    norma_base: "CPACA (Ley 1437/2011), art. 77",
-    area: "administrativo",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, el acto queda en firme",
+    tipo_proceso: "sucesorio",
+    norma_base: "Art. 1224, 1225 Código Civil",
+    area: "Civil",
+    aplicable_a: "Herederos forzosos o legatarios",
+    consecuencia: "Prescripción. El testamento queda en firme y se ejecuta según su contenido.",
   },
 
-  // ========== TÉRMINOS LABORALES ==========
+  // PROCESOS DE INSOLVENCIA
   {
-    id: "term-008",
-    nombre: "Prescripción de acciones laborales ordinarias",
-    descripcion: "Término de prescripción extintiva de las acciones ordinarias laborales",
-    dias: 1095, // 3 años en días
-    tipo_dias: "calendario",
-    tipo_proceso: "demanda_laboral",
-    norma_base: "CST, art. 488",
-    area: "laboral",
-    aplicable_a: "trabajador",
-    consecuencia: "Vencido el término, se extingue la acción para reclamar prestaciones sociales",
+    nombre: "Término para solicitar insolvencia de persona natural",
+    descripcion: "Plazo para que un deudor no comerciante solicite el proceso de negociación de deudas.",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "insolvencia",
+    norma_base: "Art. 531 Ley 1564 de 2012 (CGP)",
+    area: "Comercial",
+    aplicable_a: "Deudor con 2 o más acreedores y obligaciones vencidas",
+    consecuencia: "La solicitud puede hacerse EN CUALQUIER MOMENTO mientras exista mora.",
   },
   {
-    id: "term-009",
-    nombre: "Término para contestar demanda laboral ordinaria",
-    descripcion: "Término para que el demandado conteste la demanda en proceso ordinario laboral",
-    dias: 20,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_laboral",
-    norma_base: "CPTSS, art. 72",
-    area: "laboral",
-    aplicable_a: "demandado",
-    consecuencia: "Vencido el término sin contestar, se configuran los hechos como ciertos (allanamiento tácito)",
-  },
-  {
-    id: "term-010",
-    nombre: "Término para interponer recurso de apelación laboral",
-    descripcion: "Término para apelar sentencia en proceso laboral",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_laboral",
-    norma_base: "CPTSS, art. 73",
-    area: "laboral",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la sentencia queda en firme",
-  },
-  {
-    id: "term-011",
-    nombre: "Prescripción acción de nulidad del despido",
-    descripcion: "Término para demandar la nulidad del despido sin justa causa",
-    dias: 180, // 6 meses en días
-    tipo_dias: "calendario",
-    tipo_proceso: "demanda_laboral",
-    norma_base: "CST, art. 488",
-    area: "laboral",
-    aplicable_a: "trabajador",
-    consecuencia: "Vencido el término, se pierde el derecho a reclamar la nulidad del despido",
-  },
-
-  // ========== TÉRMINOS CIVILES ==========
-  {
-    id: "term-012",
-    nombre: "Prescripción ordinaria de dominio (bienes inmuebles)",
-    descripcion: "Término para adquirir propiedad por prescripción ordinaria",
-    dias: 1825, // 5 años
-    tipo_dias: "calendario",
-    tipo_proceso: "demanda_civil",
-    norma_base: "Código Civil, art. 2518",
-    area: "civil",
-    aplicable_a: "poseedor",
-    consecuencia: "Cumplido el término, se puede declarar la pertenencia del inmueble",
-  },
-  {
-    id: "term-013",
-    nombre: "Prescripción extraordinaria de dominio (bienes inmuebles)",
-    descripcion: "Término para adquirir propiedad por prescripción extraordinaria",
-    dias: 3650, // 10 años
-    tipo_dias: "calendario",
-    tipo_proceso: "demanda_civil",
-    norma_base: "Código Civil, art. 2529",
-    area: "civil",
-    aplicable_a: "poseedor",
-    consecuencia: "Cumplido el término, se puede declarar la pertenencia sin justo título ni buena fe",
-  },
-  {
-    id: "term-014",
-    nombre: "Término para contestar demanda ordinaria civil",
-    descripcion: "Término para contestar demanda en proceso ordinario civil",
-    dias: 20,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_civil",
-    norma_base: "CGP, art. 421",
-    area: "civil",
-    aplicable_a: "demandado",
-    consecuencia: "Vencido el término, se configuran los hechos como ciertos",
-  },
-  {
-    id: "term-015",
-    nombre: "Término para contestar demanda ejecutiva (excepciones)",
-    descripcion: "Término para proponer excepciones en proceso ejecutivo",
-    dias: 10,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_civil",
-    norma_base: "CGP, art. 442",
-    area: "civil",
-    aplicable_a: "demandado",
-    consecuencia: "Vencido el término, se precluye la oportunidad de proponer excepciones",
-  },
-  {
-    id: "term-016",
-    nombre: "Término para interponer recurso de apelación civil",
-    descripcion: "Término general para apelar en proceso civil",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_civil",
-    norma_base: "CGP, art. 319",
-    area: "civil",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la providencia queda en firme",
-  },
-  {
-    id: "term-017",
-    nombre: "Término para interponer recurso de reposición civil",
-    descripcion: "Término para interponer recurso de reposición en proceso civil",
+    nombre: "Término para interponer recurso de reposición en insolvencia empresarial",
+    descripcion: "Plazo para impugnar decisiones del juez en procesos de reorganización o liquidación judicial.",
     dias: 3,
     tipo_dias: "habiles",
-    tipo_proceso: "demanda_civil",
-    norma_base: "CGP, art. 309",
-    area: "civil",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la providencia queda en firme",
+    tipo_proceso: "insolvencia",
+    norma_base: "Art. 41 Ley 1116 de 2006",
+    area: "Comercial",
+    aplicable_a: "Deudor, acreedores o liquidador",
+    consecuencia: "Pérdida del derecho a impugnar. La decisión queda en firme.",
   },
 
-  // ========== TÉRMINOS DE FAMILIA ==========
+  // PROCESOS DE RESTITUCIÓN DE TIERRAS
   {
-    id: "term-018",
-    nombre: "Término para contestar demanda de familia",
-    descripcion: "Término para contestar demanda en proceso de familia",
-    dias: 20,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_familia",
-    norma_base: "CGP, art. 421 (aplicable supletoriamente)",
-    area: "familia",
-    aplicable_a: "demandado",
-    consecuencia: "Vencido el término, se configuran los hechos como ciertos",
-  },
-  {
-    id: "term-019",
-    nombre: "Término para impugnar sentencia de divorcio",
-    descripcion: "Término para impugnar sentencia de divorcio",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "demanda_familia",
-    norma_base: "CGP, art. 319",
-    area: "familia",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la sentencia queda en firme",
+    nombre: "Término para solicitar restitución de tierras despojadas",
+    descripcion: "Plazo para que campesinos despojados o desplazados soliciten la restitución de sus tierras.",
+    dias: 0,
+    tipo_dias: "no_aplica",
+    tipo_proceso: "restitucion_tierras",
+    norma_base: "Art. 2 Ley 1448 de 2011",
+    area: "Agrario",
+    aplicable_a: "Víctimas del despojo o desplazamiento forzado",
+    consecuencia: "La solicitud puede hacerse EN CUALQUIER MOMENTO. No hay caducidad para víctimas del conflicto.",
   },
 
-  // ========== TÉRMINOS PENALES ==========
+  // PROCESOS DE ARBITRAMENTO
   {
-    id: "term-020",
-    nombre: "Término de prescripción de la acción penal",
-    descripcion: "Término máximo para que el Estado ejerza la acción penal (varía según pena máxima)",
-    dias: 1825, // 5 años (mínimo, varía según delito)
-    tipo_dias: "calendario",
-    tipo_proceso: "proceso_penal",
-    norma_base: "Código Penal, art. 83",
-    area: "penal",
-    aplicable_a: "fiscalía",
-    consecuencia: "Vencido el término, se extingue la acción penal",
-  },
-  {
-    id: "term-021",
-    nombre: "Término para interponer recurso de apelación penal",
-    descripcion: "Término para apelar sentencia en proceso penal",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "proceso_penal",
-    norma_base: "Ley 906 de 2004, art. 176",
-    area: "penal",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la sentencia queda en firme",
-  },
-  {
-    id: "term-022",
-    nombre: "Término para interponer recurso de casación penal",
-    descripcion: "Término para interponer recurso de casación en proceso penal",
-    dias: 30,
-    tipo_dias: "habiles",
-    tipo_proceso: "proceso_penal",
-    norma_base: "Ley 906 de 2004, art. 181",
-    area: "penal",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término, la sentencia queda en firme",
-  },
-
-  // ========== TÉRMINOS COMERCIALES ==========
-  {
-    id: "term-023",
-    nombre: "Prescripción de acciones cambiarias (pagaré, letra)",
-    descripcion: "Término de prescripción de acciones derivadas de títulos valores",
-    dias: 1095, // 3 años
-    tipo_dias: "calendario",
-    tipo_proceso: "demanda_comercial",
-    norma_base: "Código de Comercio, art. 796",
-    area: "comercial",
-    aplicable_a: "tenedor",
-    consecuencia: "Vencido el término, se extingue la acción ejecutiva contra el deudor",
-  },
-  {
-    id: "term-024",
-    nombre: "Término para contestar demanda ejecutiva comercial",
-    descripcion: "Término para proponer excepciones en proceso ejecutivo comercial",
+    nombre: "Término para solicitar nulidad de laudo arbitral",
+    descripcion: "Plazo para impugnar la decisión de un tribunal de arbitramento ante la autoridad judicial.",
     dias: 10,
     tipo_dias: "habiles",
-    tipo_proceso: "demanda_comercial",
-    norma_base: "CGP, art. 442",
-    area: "comercial",
-    aplicable_a: "demandado",
-    consecuencia: "Vencido el término, se precluye la oportunidad de proponer excepciones",
+    tipo_proceso: "arbitramento",
+    norma_base: "Art. 110 Ley 1563 de 2012",
+    area: "Procedimental",
+    aplicable_a: "Cualquiera de las partes en el arbitramento",
+    consecuencia: "Pérdida del derecho a impugnar. El laudo queda en firme y es ejecutable.",
   },
 
-  // ========== TÉRMINOS GENERALES ==========
+  // PROCESOS DE DESALOJO
   {
-    id: "term-025",
-    nombre: "Término para solicitar copias de actuaciones",
-    descripcion: "Término para que el juzgado expida copias solicitadas",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "general",
-    norma_base: "CGP, art. 126",
-    area: "procedimental",
-    aplicable_a: "juzgado",
-    consecuencia: "Vencido el término, se puede quejar ante el superior",
-  },
-  {
-    id: "term-026",
-    nombre: "Término para notificar sentencia",
-    descripcion: "Término dentro del cual debe notificarse la sentencia",
+    nombre: "Término para interponer recurso de apelación en proceso verbal sumario",
+    descripcion: "Plazo para impugnar la sentencia en procesos verbales sumarios (desalojo, terminación de arrendamiento).",
     dias: 3,
     tipo_dias: "habiles",
-    tipo_proceso: "general",
-    norma_base: "CGP, art. 304",
-    area: "procedimental",
-    aplicable_a: "juzgado",
-    consecuencia: "Vencido el término sin notificación, se puede solicitar que se haga",
-  },
-  {
-    id: "term-027",
-    nombre: "Término de ejecutoria de sentencia",
-    descripcion: "Término para que la sentencia quede en firme (sin recursos)",
-    dias: 5,
-    tipo_dias: "habiles",
-    tipo_proceso: "general",
-    norma_base: "CGP, art. 309",
-    area: "procedimental",
-    aplicable_a: "partes",
-    consecuencia: "Vencido el término sin interponer recursos, la sentencia queda en firme",
+    tipo_proceso: "verbal_sumario",
+    norma_base: "Art. 429 Ley 1564 de 2012 (CGP)",
+    area: "Procedimental",
+    aplicable_a: "Arrendador o arrendatario",
+    consecuencia: "Pérdida del derecho a impugnar. La sentencia queda ejecutoriada.",
   },
 ];
 
-async function seed() {
-  console.log("🌱 Iniciando seed de términos procesales...\n");
+async function main() {
+  console.log("🚀 Iniciando seed de términos procesales...");
+  const db = getDb();
 
-  let insertados = 0;
-  let existentes = 0;
-  let errores = 0;
+  let creadas = 0;
+  let saltadas = 0;
 
-  for (const t of terminos) {
+  for (const termino of terminosProcesales) {
     try {
-      const check = await db.execute({
-        sql: "SELECT id FROM terminos_procesales WHERE id = ?",
-        args: [t.id],
+      // Verificar si ya existe (por nombre)
+      const existe = await db.execute({
+        sql: "SELECT id FROM terminos_procesales WHERE nombre = ?",
+        args: [termino.nombre],
       });
 
-      if (check.rows.length > 0) {
-        console.log(`⏭️  ${t.nombre} - Ya existe`);
-        existentes++;
+      if (existe.rows.length > 0) {
+        saltadas++;
         continue;
       }
 
+      // Insertar con la estructura REAL de la tabla
       await db.execute({
-        sql: `INSERT INTO terminos_procesales (id, nombre, descripcion, dias, tipo_dias, tipo_proceso, norma_base, area, aplicable_a, consecuencia)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [t.id, t.nombre, t.descripcion, t.dias, t.tipo_dias, t.tipo_proceso, t.norma_base, t.area, t.aplicable_a, t.consecuencia],
+        sql: `INSERT INTO terminos_procesales 
+              (id, nombre, descripcion, dias, tipo_dias, tipo_proceso, norma_base, area, aplicable_a, consecuencia, activo, created_at) 
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          uuidv4(),
+          termino.nombre,
+          termino.descripcion,
+          termino.dias,
+          termino.tipo_dias,
+          termino.tipo_proceso,
+          termino.norma_base,
+          termino.area,
+          termino.aplicable_a,
+          termino.consecuencia,
+          1,
+          new Date().toISOString(),
+        ],
       });
-      insertados++;
-      console.log(`✅ ${t.nombre} (${t.dias} ${t.tipo_dias})`);
-    } catch (error: any) {
-      errores++;
-      console.error(`❌ Error en ${t.id}: ${error.message}`);
+
+      creadas++;
+      console.log(`✅ ${termino.nombre} (${termino.dias} días ${termino.tipo_dias})`);
+    } catch (error) {
+      console.error(`❌ Error con ${termino.nombre}:`, error);
     }
   }
 
-  console.log(`\n🎉 Seed completado!`);
-  console.log(`   ✅ Insertados: ${insertados}`);
-  console.log(`   ⏭️  Ya existían: ${existentes}`);
-  console.log(`   ❌ Errores: ${errores}`);
-
-  const total = await db.execute("SELECT COUNT(*) as total FROM terminos_procesales");
-  console.log(`\n⏰ Total de términos en la base: ${total.rows[0].total}`);
-
-  const porArea = await db.execute("SELECT area, COUNT(*) as cantidad FROM terminos_procesales GROUP BY area ORDER BY cantidad DESC");
-  console.log("\n📊 Términos por área:");
-  for (const row of porArea.rows) {
-    console.log(`   - ${row.area}: ${row.cantidad}`);
-  }
-
-  const porTipo = await db.execute("SELECT tipo_proceso, COUNT(*) as cantidad FROM terminos_procesales GROUP BY tipo_proceso ORDER BY cantidad DESC");
-  console.log("\n📋 Términos por tipo de proceso:");
-  for (const row of porTipo.rows) {
-    console.log(`   - ${row.tipo_proceso}: ${row.cantidad}`);
-  }
-
-  process.exit(0);
+  console.log(`\n📊 Resumen:`);
+  console.log(`   ✅ Creadas: ${creadas}`);
+  console.log(`   ⏭️  Saltadas (ya existían): ${saltadas}`);
+  console.log(`   📋 Total procesadas: ${terminosProcesales.length}`);
 }
 
-seed().catch((error) => {
-  console.error("💥 Error fatal:", error);
-  process.exit(1);
-});
+main().catch(console.error);
