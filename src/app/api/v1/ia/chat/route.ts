@@ -10,10 +10,10 @@ const anthropic = new Anthropic({
 });
 
 const MODELOS_POSIBLES = [
-  "claude-sonnet-4-20250514",
-  "claude-3-5-sonnet-20241022",
-  "claude-3-5-haiku-20241022",
-  "claude-3-opus-20240229",
+  "claude-sonnet-5-5",
+  "claude-sonnet-5",
+  "claude-opus-5-5",
+  "claude-haiku-5-5",
 ];
 
 async function diagnosticarYObtenerModelo(): Promise<string> {
