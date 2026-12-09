@@ -1,0 +1,173 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Sidebar from "@/components/Sidebar";
+import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap } from "lucide-react";
+
+interface Expediente {
+  id: string; numero: string; cliente: string; asunto: string;
+  juzgado: string; ciudad: string; estado: string; created_at: string;
+}
+
+interface DashboardClientProps {
+  expedientes: Expediente[];
+  usuario: { nombre: string; iniciales: string; plan: string; usados: number; maximo: number };
+}
+
+const ACCESOS_RAPIDOS = [
+  { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
+  { nombre: "Plantillas", descripcion: "Documentos legales", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
+  { nombre: "Prompts", descripcion: "1.503 prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
+  { nombre: "Estadísticas", descripcion: "Tu actividad", href: "/dashboard/estadisticas", icono: BarChart3, color: "#10B981" },
+];
+
+// ===== COLOR AZUL ACRÍLICO (mismo que la sidebar y el ícono del mazo) =====
+const AZUL_ACRILICO = "rgba(59, 89, 152, 0.88)";
+const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
+
+export default function DashboardClient({ expedientes, usuario }: DashboardClientProps) {
+  const router = useRouter();
+  const [sidebarWidth, setSidebarWidth] = useState(260);
+
+  return (
+    <main className="relative min-h-screen overflow-hidden">
+      {/* Sidebar vertical */}
+      <Sidebar onWidthChange={setSidebarWidth} usuario={usuario} />
+
+      {/* Contenido desplazado */}
+      <div
+        className="relative z-10 min-h-screen flex flex-col"
+        style={{ marginLeft: sidebarWidth, transition: "margin-left 0.45s cubic-bezier(0.4,0,0.2,1)" }}
+      >
+        <div className="fixed inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/abogado2.png')" }} />
+        <div className="fixed inset-0 bg-gradient-to-br from-[#07182B]/20 via-[#102B4E]/15 to-[#07182B]/25" />
+
+        {/* ===== NAVBAR HORIZONTAL (azul acrílico igual que la sidebar) ===== */}
+        <header
+          className="relative z-10 border-b"
+          style={{
+            background: `linear-gradient(180deg, ${AZUL_ACRILICO} 0%, ${AZUL_ACRILICO_OSCURO} 100%)`,
+            backdropFilter: "blur(20px) saturate(1.4)",
+            WebkitBackdropFilter: "blur(20px) saturate(1.4)",
+            borderColor: "rgba(147,197,253,0.25)",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1)",
+          }}
+        >
+          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogar Dashboard</h1>
+              <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
+            </div>
+
+            {/* Chip PRO 3D flotando */}
+            <div
+              className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105"
+              style={{
+                background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)",
+                border: "1px solid rgba(255,255,255,0.4)",
+              }}
+            >
+              <Zap className="w-4 h-4 text-[#0d1b2a]" />
+              <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">{usuario.plan}</span>
+              <span className="text-xs text-[#0d1b2a]/70 font-semibold">{usuario.usados}/{usuario.maximo}</span>
+            </div>
+          </div>
+        </header>
+
+        <div className="relative z-10 flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
+          {/* Accesos rápidos */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            {ACCESOS_RAPIDOS.map((acc) => {
+              const Icono = acc.icono;
+              return (
+                <Link
+                  key={acc.nombre}
+                  href={acc.href}
+                  className="rounded-2xl border border-white/20 p-5 transition-all hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DAA520]/50"
+                  style={{
+                    background: "rgba(59, 89, 152, 0.15)",
+                    backdropFilter: "blur(20px)",
+                    boxShadow: "0 15px 30px -8px rgba(0,0,0,0.25)",
+                  }}
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ background: `${acc.color}22`, border: `1px solid ${acc.color}55` }}>
+                    <Icono className="w-5 h-5" style={{ color: acc.color }} />
+                  </div>
+                  <h3 className="text-sm font-bold text-white">{acc.nombre}</h3>
+                  <p className="text-xs text-white/50 mt-0.5">{acc.descripcion}</p>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Header expedientes */}
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-serif font-bold text-white drop-shadow-md flex items-center gap-2">
+              <FolderOpen className="w-6 h-6 text-[#E4D2A4]" />
+              Mis Expedientes
+              <span className="text-sm font-normal text-white/50">({expedientes.length})</span>
+            </h2>
+            <button
+              onClick={() => router.push("/dashboard")}
+              className="px-5 py-2.5 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:-translate-y-1 hover:scale-105 active:translate-y-0"
+              style={{
+                background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)",
+              }}
+            >
+              <Plus className="w-4 h-4" />
+              Nuevo expediente
+            </button>
+          </div>
+
+          {/* Grid expedientes */}
+          {expedientes.length === 0 ? (
+            <div className="rounded-2xl border border-white/20 p-12 text-center" style={{ background: "rgba(59, 89, 152, 0.15)", backdropFilter: "blur(20px)" }}>
+              <div className="text-6xl mb-4">📁</div>
+              <h3 className="text-xl font-serif font-bold text-white mb-2">Aún no tienes expedientes</h3>
+              <p className="text-white/60 mb-6">Crea tu primer expediente para comenzar</p>
+              <button
+                onClick={() => router.push("/dashboard")}
+                className="px-6 py-3 rounded-xl font-bold text-[#07182B] transition-all hover:-translate-y-1 hover:scale-105"
+                style={{ background: "linear-gradient(180deg,#E4D2A4,#DAA520,#B8860B)", boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)" }}
+              >
+                ✨ Crear primer expediente
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {expedientes.map((exp) => (
+                <Link
+                  key={exp.id}
+                  href={`/dashboard/expediente/${exp.id}`}
+                  className="rounded-2xl border border-white/20 p-5 transition-all hover:-translate-y-1.5 hover:scale-[1.02] hover:border-[#DAA520]/50 group"
+                  style={{
+                    background: "rgba(59, 89, 152, 0.15)",
+                    backdropFilter: "blur(20px)",
+                    boxShadow: "0 15px 30px -8px rgba(0,0,0,0.25)",
+                  }}
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <span className="text-xs font-mono text-[#E4D2A4]">{exp.numero}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${exp.estado === "activo" ? "bg-green-500/20 text-green-300 border border-green-500/40" : "bg-gray-500/20 text-gray-300 border border-gray-500/40"}`}>
+                      {exp.estado}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-white mb-1 group-hover:text-[#E4D2A4] transition-colors">{exp.cliente}</h3>
+                  <p className="text-sm text-white/60 mb-3 line-clamp-2">{exp.asunto}</p>
+                  <div className="flex items-center gap-3 text-xs text-white/40">
+                    {exp.ciudad && <span>📍 {exp.ciudad}</span>}
+                    <span>📅 {new Date(exp.created_at).toLocaleDateString("es-CO")}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

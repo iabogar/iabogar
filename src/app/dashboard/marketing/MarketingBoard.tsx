@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Copy, Check, Search, MessageCircle, Sparkles, X, RefreshCw, Tag, FolderOpen } from "lucide-react";
 
 interface Post {
@@ -90,6 +90,11 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
   const [errorGenerar, setErrorGenerar] = useState<string | null>(null);
   const [postsIA, setPostsIA] = useState<Post[]>([]);
 
+  // 🆕 Estados para guardar configuración
+  const [guardandoConfig, setGuardandoConfig] = useState(false);
+  const [configGuardada, setConfigGuardada] = useState(false);
+  const [cargandoConfig, setCargandoConfig] = useState(true);
+
   // ✅ 1. PRIMERO: combinar posts BD + IA
   const todosLosPosts = useMemo(() => {
     const idsExistentes = new Set(initialPosts.map((p) => p.id));
@@ -133,13 +138,44 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
     return todosLosPosts.filter((p) => p.id.startsWith("ia-")).length;
   }, [todosLosPosts]);
 
+  // 🆕 Cargar configuración del abogado al montar
+  useEffect(() => {
+    const cargarConfig = async () => {
+      try {
+        const token = localStorage.getItem("iabogar_token");
+        if (!token) return;
+        const res = await fetch("/api/v1/abogado/configuracion", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (res.ok && data.configuracion) {
+          setWhatsappNumber(data.configuracion.whatsapp || "");
+          setRedesSociales({
+            instagram: data.configuracion.instagram || "",
+            facebook: data.configuracion.facebook || "",
+            linkedin: data.configuracion.linkedin || "",
+            tiktok: data.configuracion.tiktok || "",
+          });
+        }
+      } catch (err) {
+        console.error("Error cargando configuración:", err);
+      } finally {
+        setCargandoConfig(false);
+      }
+    };
+    cargarConfig();
+  }, []);
+
   const construirTextoCompleto = (post: Post): string => {
     let fullText = `${post.titulo}\n\n${post.contenido}\n\n${post.cta}`;
+
     if (whatsappNumber) {
       fullText = fullText.replace(/\[TU NÚMERO\]/g, whatsappNumber);
     }
+
     const tieneRedes =
       redesSociales.instagram || redesSociales.facebook || redesSociales.linkedin || redesSociales.tiktok;
+
     if (tieneRedes) {
       fullText += "\n\n📱 Sígueme en mis redes:";
       if (redesSociales.instagram) fullText += `\n📸 Instagram: @${redesSociales.instagram.replace("@", "")}`;
@@ -147,6 +183,7 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
       if (redesSociales.linkedin) fullText += `\n💼 LinkedIn: ${redesSociales.linkedin}`;
       if (redesSociales.tiktok) fullText += `\n🎵 TikTok: @${redesSociales.tiktok.replace("@", "")}`;
     }
+
     fullText += `\n\n${post.disclaimer}`;
     return fullText;
   };
@@ -167,9 +204,11 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
       setErrorGenerar("Escribe el tema o la pregunta del post.");
       return;
     }
+
     setGenerando(true);
     setErrorGenerar(null);
     setPostGenerado(null);
+
     try {
       const token = localStorage.getItem("iabogar_token");
       const res = await fetch("/api/v1/marketing/generar", {
@@ -180,10 +219,13 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
         },
         body: JSON.stringify(formCrear),
       });
+
       const data = await res.json();
+
       if (!res.ok) {
         throw new Error(data.message || "Error al generar el post");
       }
+
       const postGuardado: Post = data.post;
       setPostGenerado(postGuardado);
       setPostsIA((prev) => [postGuardado, ...prev]);
@@ -208,6 +250,40 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
     setSearchQuery("");
   };
 
+  // 🆕 Guardar configuración de redes sociales
+  const handleGuardarConfig = async () => {
+    setGuardandoConfig(true);
+    setConfigGuardada(false);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/abogado/configuracion", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          whatsapp: whatsappNumber,
+          instagram: redesSociales.instagram,
+          facebook: redesSociales.facebook,
+          linkedin: redesSociales.linkedin,
+          tiktok: redesSociales.tiktok,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setConfigGuardada(true);
+        setTimeout(() => setConfigGuardada(false), 3000);
+      } else {
+        console.error("Error guardando:", data.message);
+      }
+    } catch (err) {
+      console.error("Error guardando configuración:", err);
+    } finally {
+      setGuardandoConfig(false);
+    }
+  };
+
   const previewTexto = selectedPost ? construirTextoCompleto(selectedPost) : "";
 
   const inputStyle = {
@@ -219,7 +295,9 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
   const ChipsRedes = () => {
     const tieneAlguna =
       whatsappNumber || redesSociales.instagram || redesSociales.facebook || redesSociales.linkedin || redesSociales.tiktok;
+
     if (!tieneAlguna) return null;
+
     return (
       <div className="mb-4">
         <p className="text-xs font-bold uppercase tracking-wider text-white/50 mb-2">
@@ -227,27 +305,67 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
         </p>
         <div className="flex flex-wrap gap-2">
           {whatsappNumber && (
-            <span className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5" style={{ background: "rgba(37, 211, 102, 0.15)", color: "#86EFAC", border: "1px solid rgba(37, 211, 102, 0.4)", backdropFilter: "blur(8px)" }}>
+            <span
+              className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5"
+              style={{
+                background: "rgba(37, 211, 102, 0.15)",
+                color: "#86EFAC",
+                border: "1px solid rgba(37, 211, 102, 0.4)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
               <IconWhatsapp /> WhatsApp
             </span>
           )}
           {redesSociales.instagram && (
-            <span className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5" style={{ background: "rgba(225, 48, 108, 0.15)", color: "#F9A8D4", border: "1px solid rgba(225, 48, 108, 0.4)", backdropFilter: "blur(8px)" }}>
+            <span
+              className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5"
+              style={{
+                background: "rgba(225, 48, 108, 0.15)",
+                color: "#F9A8D4",
+                border: "1px solid rgba(225, 48, 108, 0.4)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
               <IconInstagram /> Instagram
             </span>
           )}
           {redesSociales.facebook && (
-            <span className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5" style={{ background: "rgba(24, 119, 242, 0.15)", color: "#93C5FD", border: "1px solid rgba(24, 119, 242, 0.4)", backdropFilter: "blur(8px)" }}>
+            <span
+              className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5"
+              style={{
+                background: "rgba(24, 119, 242, 0.15)",
+                color: "#93C5FD",
+                border: "1px solid rgba(24, 119, 242, 0.4)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
               <IconFacebook /> Facebook
             </span>
           )}
           {redesSociales.linkedin && (
-            <span className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5" style={{ background: "rgba(10, 102, 194, 0.15)", color: "#7DD3FC", border: "1px solid rgba(10, 102, 194, 0.4)", backdropFilter: "blur(8px)" }}>
+            <span
+              className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5"
+              style={{
+                background: "rgba(10, 102, 194, 0.15)",
+                color: "#7DD3FC",
+                border: "1px solid rgba(10, 102, 194, 0.4)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
               <IconLinkedin /> LinkedIn
             </span>
           )}
           {redesSociales.tiktok && (
-            <span className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5" style={{ background: "rgba(255, 255, 255, 0.1)", color: "#E5E7EB", border: "1px solid rgba(255, 255, 255, 0.3)", backdropFilter: "blur(8px)" }}>
+            <span
+              className="px-3 py-1.5 rounded-full text-[10px] font-semibold flex items-center gap-1.5"
+              style={{
+                background: "rgba(255, 255, 255, 0.1)",
+                color: "#E5E7EB",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
               <IconTiktok /> TikTok
             </span>
           )}
@@ -259,7 +377,13 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl border border-white/20 backdrop-blur-md p-6" style={{ background: "rgba(7, 24, 43, 0.6)", boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25)" }}>
+      <div
+        className="rounded-2xl border border-white/20 backdrop-blur-md p-6"
+        style={{
+          background: "rgba(7, 24, 43, 0.6)",
+          boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25)",
+        }}
+      >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-serif font-bold text-white flex items-center gap-2 drop-shadow-md">
@@ -268,35 +392,112 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
             </h1>
             <p className="text-[#E4D2A4]/70 text-sm mt-1">
               {todosLosPosts.length} posts listos para publicar
-              {totalPostsIA > 0 && <span className="ml-2 text-purple-300">· {totalPostsIA} generados con IA</span>}
+              {totalPostsIA > 0 && (
+                <span className="ml-2 text-purple-300">· {totalPostsIA} generados con IA</span>
+              )}
             </p>
           </div>
-          <button onClick={() => setMostrarCrear(true)} className="px-5 py-3 rounded-xl font-bold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95 whitespace-nowrap" style={{ background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)" }}>
-            <Sparkles className="w-4 h-4" />
-            Crear con IA
-          </button>
+
+          <div className="flex gap-2">
+            {/* 🆕 BOTÓN GUARDAR CONFIGURACIÓN */}
+            <button
+              onClick={handleGuardarConfig}
+              disabled={guardandoConfig}
+              className="px-4 py-3 rounded-xl font-semibold text-white flex items-center gap-2 transition-all hover:scale-105 active:scale-95 disabled:opacity-60"
+              style={{
+                background: configGuardada
+                  ? "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)"
+                  : "rgba(255, 255, 255, 0.1)",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                boxShadow: configGuardada ? "0 4px 0 #15803D" : "none",
+              }}
+            >
+              {guardandoConfig ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Guardando...
+                </>
+              ) : configGuardada ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  ¡Guardado!
+                </>
+              ) : (
+                <>
+                  <span>⚙️</span>
+                  Guardar configuración
+                </>
+              )}
+            </button>
+
+            {/* BOTÓN CREAR CON IA */}
+            <button
+              onClick={() => setMostrarCrear(true)}
+              className="px-5 py-3 rounded-xl font-bold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
+              style={{
+                background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+              }}
+            >
+              <Sparkles className="w-4 h-4" />
+              Crear con IA
+            </button>
+          </div>
         </div>
+
+        {/* WhatsApp + Redes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex items-center gap-2 rounded-xl px-4 py-2.5" style={inputStyle}>
             <IconWhatsapp />
-            <input type="text" placeholder="Tu WhatsApp (Ej: 3001234567)" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className="bg-transparent border-none outline-none text-white text-sm w-full placeholder-white/40" />
+            <input
+              type="text"
+              placeholder="Tu WhatsApp (Ej: 3001234567)"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              className="bg-transparent border-none outline-none text-white text-sm w-full placeholder-white/40"
+            />
           </div>
+
           <div className="grid grid-cols-2 gap-2">
             <div className="flex items-center gap-2 rounded-xl px-3 py-2" style={inputStyle}>
               <IconInstagram />
-              <input type="text" placeholder="Instagram" value={redesSociales.instagram} onChange={(e) => setRedesSociales({ ...redesSociales, instagram: e.target.value })} className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40" />
+              <input
+                type="text"
+                placeholder="Instagram"
+                value={redesSociales.instagram}
+                onChange={(e) => setRedesSociales({ ...redesSociales, instagram: e.target.value })}
+                className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40"
+              />
             </div>
             <div className="flex items-center gap-2 rounded-xl px-3 py-2" style={inputStyle}>
               <IconFacebook />
-              <input type="text" placeholder="Facebook" value={redesSociales.facebook} onChange={(e) => setRedesSociales({ ...redesSociales, facebook: e.target.value })} className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40" />
+              <input
+                type="text"
+                placeholder="Facebook"
+                value={redesSociales.facebook}
+                onChange={(e) => setRedesSociales({ ...redesSociales, facebook: e.target.value })}
+                className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40"
+              />
             </div>
             <div className="flex items-center gap-2 rounded-xl px-3 py-2" style={inputStyle}>
               <IconLinkedin />
-              <input type="text" placeholder="LinkedIn" value={redesSociales.linkedin} onChange={(e) => setRedesSociales({ ...redesSociales, linkedin: e.target.value })} className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40" />
+              <input
+                type="text"
+                placeholder="LinkedIn"
+                value={redesSociales.linkedin}
+                onChange={(e) => setRedesSociales({ ...redesSociales, linkedin: e.target.value })}
+                className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40"
+              />
             </div>
             <div className="flex items-center gap-2 rounded-xl px-3 py-2" style={inputStyle}>
               <IconTiktok />
-              <input type="text" placeholder="TikTok" value={redesSociales.tiktok} onChange={(e) => setRedesSociales({ ...redesSociales, tiktok: e.target.value })} className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40" />
+              <input
+                type="text"
+                placeholder="TikTok"
+                value={redesSociales.tiktok}
+                onChange={(e) => setRedesSociales({ ...redesSociales, tiktok: e.target.value })}
+                className="bg-transparent border-none outline-none text-white text-xs w-full placeholder-white/40"
+              />
             </div>
           </div>
         </div>
@@ -305,13 +506,34 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
       {/* Búsqueda */}
       <div className="relative">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-        <input type="text" placeholder="Buscar posts..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-11 pr-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50" style={inputStyle} />
+        <input
+          type="text"
+          placeholder="Buscar posts..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-11 pr-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+          style={inputStyle}
+        />
       </div>
 
       {/* Categorías */}
       <div className="flex gap-2 overflow-x-auto pb-2">
         {categories.map((cat) => (
-          <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === cat ? "text-[#07182B]" : "text-white/70 hover:text-white"}`} style={selectedCategory === cat ? { background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)" } : inputStyle}>
+          <button
+            key={cat}
+            onClick={() => setSelectedCategory(cat)}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              selectedCategory === cat ? "text-[#07182B]" : "text-white/70 hover:text-white"
+            }`}
+            style={
+              selectedCategory === cat
+                ? {
+                    background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                    boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                  }
+                : inputStyle
+            }
+          >
             {cat}
           </button>
         ))}
@@ -320,27 +542,89 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredPosts.map((post) => (
-          <div key={post.id} className="relative rounded-2xl border border-white/20 backdrop-blur-md p-6 cursor-pointer hover:border-[#DAA520]/50 transition-all group" style={{ background: "rgba(255, 255, 255, 0.04)", boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25)" }}>
+          <div
+            key={post.id}
+            className="relative rounded-2xl border border-white/20 backdrop-blur-md p-6 cursor-pointer hover:border-[#DAA520]/50 transition-all group"
+            style={{
+              background: "rgba(255, 255, 255, 0.04)",
+              boxShadow: "0 15px 30px -8px rgba(0, 0, 0, 0.25)",
+            }}
+          >
             <div className="flex items-start justify-between mb-4">
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider" style={{ background: "rgba(218, 165, 32, 0.2)", color: "#E4D2A4", border: "1px solid rgba(218, 165, 32, 0.4)" }}>
+              <span
+                className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                style={{
+                  background: "rgba(218, 165, 32, 0.2)",
+                  color: "#E4D2A4",
+                  border: "1px solid rgba(218, 165, 32, 0.4)",
+                }}
+              >
                 {post.categoria}
               </span>
               {post.id.startsWith("ia-") ? (
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider flex items-center gap-1" style={{ background: "rgba(139, 92, 246, 0.2)", color: "#C4B5FD", border: "1px solid rgba(139, 92, 246, 0.4)" }}>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider flex items-center gap-1"
+                  style={{
+                    background: "rgba(139, 92, 246, 0.2)",
+                    color: "#C4B5FD",
+                    border: "1px solid rgba(139, 92, 246, 0.4)",
+                  }}
+                >
                   ✨ IA
                 </span>
               ) : (
                 <span className="text-xs text-white/40 font-mono">#{post.numero}</span>
               )}
             </div>
-            <h3 className="text-lg font-bold text-white mb-2 leading-snug drop-shadow-md group-hover:text-[#E4D2A4] transition-colors">{post.titulo}</h3>
-            <p className="text-white/80 text-sm mb-4 line-clamp-3 leading-relaxed">{post.contenido}</p>
+
+            <h3 className="text-lg font-bold text-white mb-2 leading-snug drop-shadow-md group-hover:text-[#E4D2A4] transition-colors">
+              {post.titulo}
+            </h3>
+
+            <p className="text-white/80 text-sm mb-4 line-clamp-3 leading-relaxed">
+              {post.contenido}
+            </p>
+
             <div className="flex gap-2 mt-auto">
-              <button onClick={() => setSelectedPost(post)} className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-white transition-all" style={{ background: "rgba(255, 255, 255, 0.1)", border: "1px solid rgba(255, 255, 255, 0.3)" }} onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255, 255, 255, 0.2)"; }} onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)"; }}>
+              <button
+                onClick={() => setSelectedPost(post)}
+                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold text-white transition-all"
+                style={{
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "1px solid rgba(255, 255, 255, 0.3)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "rgba(255, 255, 255, 0.2)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)";
+                }}
+              >
                 Ver completo
               </button>
-              <button onClick={() => handleCopy(post)} className="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold text-[#07182B] flex items-center justify-center gap-1.5 transition-all hover:scale-105" style={{ background: copiedId === post.id ? "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)" : "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: copiedId === post.id ? "0 4px 0 #15803D, 0 8px 16px rgba(34, 197, 94, 0.4)" : "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)" }}>
-                {copiedId === post.id ? <><Check className="w-3.5 h-3.5" /> ¡Copiado!</> : <><Copy className="w-3.5 h-3.5" /> Copiar</>}
+              <button
+                onClick={() => handleCopy(post)}
+                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold text-[#07182B] flex items-center justify-center gap-1.5 transition-all hover:scale-105"
+                style={{
+                  background:
+                    copiedId === post.id
+                      ? "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)"
+                      : "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow:
+                    copiedId === post.id
+                      ? "0 4px 0 #15803D, 0 8px 16px rgba(34, 197, 94, 0.4)"
+                      : "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                {copiedId === post.id ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> ¡Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" /> Copiar
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -357,20 +641,57 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
 
       {/* Modal Vista Previa */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0, 0, 0, 0.7)", backdropFilter: "blur(8px)" }} onClick={() => setSelectedPost(null)}>
-          <div className="rounded-2xl border border-white/30 backdrop-blur-md p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto" style={{ background: "rgba(7, 24, 43, 0.95)", boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)" }} onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(0, 0, 0, 0.7)", backdropFilter: "blur(8px)" }}
+          onClick={() => setSelectedPost(null)}
+        >
+          <div
+            className="rounded-2xl border border-white/30 backdrop-blur-md p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto"
+            style={{
+              background: "rgba(7, 24, 43, 0.95)",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-6">
-              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" style={{ background: "rgba(218, 165, 32, 0.2)", color: "#E4D2A4", border: "1px solid rgba(218, 165, 32, 0.4)" }}>
+              <span
+                className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                style={{
+                  background: "rgba(218, 165, 32, 0.2)",
+                  color: "#E4D2A4",
+                  border: "1px solid rgba(218, 165, 32, 0.4)",
+                }}
+              >
                 {selectedPost.categoria}
               </span>
-              <button onClick={() => setSelectedPost(null)} className="text-white/60 hover:text-white text-2xl">×</button>
+              <button onClick={() => setSelectedPost(null)} className="text-white/60 hover:text-white text-2xl">
+                ×
+              </button>
             </div>
-            <h2 className="text-2xl font-serif font-bold text-white mb-4 drop-shadow-md">{selectedPost.titulo}</h2>
+
+            <h2 className="text-2xl font-serif font-bold text-white mb-4 drop-shadow-md">
+              {selectedPost.titulo}
+            </h2>
+
             <div className="rounded-xl p-6 mb-4 border border-white/20" style={{ background: "rgba(255, 255, 255, 0.05)" }}>
               <p className="text-white/90 text-sm whitespace-pre-wrap leading-relaxed">{previewTexto}</p>
             </div>
+
+            {/* Chips de redes */}
             <ChipsRedes />
-            <button onClick={() => { handleCopy(selectedPost); setSelectedPost(null); }} className="w-full py-3 rounded-xl font-bold text-[#07182B] transition-all hover:scale-[1.02]" style={{ background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)" }}>
+
+            <button
+              onClick={() => {
+                handleCopy(selectedPost);
+                setSelectedPost(null);
+              }}
+              className="w-full py-3 rounded-xl font-bold text-[#07182B] transition-all hover:scale-[1.02]"
+              style={{
+                background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+              }}
+            >
               {copiedId === selectedPost.id ? "¡Copiado!" : "📋 Copiar post completo"}
             </button>
           </div>
@@ -379,80 +700,226 @@ export default function MarketingBoard({ initialPosts }: MarketingBoardProps) {
 
       {/* Modal Crear con IA */}
       {mostrarCrear && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0, 0, 0, 0.75)", backdropFilter: "blur(8px)" }} onClick={cerrarCrear}>
-          <div className="rounded-2xl border border-white/30 backdrop-blur-md p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto" style={{ background: "rgba(7, 24, 43, 0.97)", boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.6)" }} onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(0, 0, 0, 0.75)", backdropFilter: "blur(8px)" }}
+          onClick={cerrarCrear}
+        >
+          <div
+            className="rounded-2xl border border-white/30 backdrop-blur-md p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto"
+            style={{
+              background: "rgba(7, 24, 43, 0.97)",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.6)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-serif font-bold text-white flex items-center gap-2 drop-shadow-md">
                 <Sparkles className="w-6 h-6 text-[#E4D2A4]" />
                 Crear Post con IA
               </h2>
-              <button onClick={cerrarCrear} className="text-white/60 hover:text-white"><X className="w-6 h-6" /></button>
+              <button onClick={cerrarCrear} className="text-white/60 hover:text-white">
+                <X className="w-6 h-6" />
+              </button>
             </div>
+
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-[#E4D2A4] mb-2">Tema o pregunta del post *</label>
-                <input type="text" placeholder="Ej: ¿Qué hacer si tu casero no devuelve el depósito?" value={formCrear.tema} onChange={(e) => setFormCrear({ ...formCrear, tema: e.target.value })} className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50" style={inputStyle} />
+                <input
+                  type="text"
+                  placeholder="Ej: ¿Qué hacer si tu casero no devuelve el depósito?"
+                  value={formCrear.tema}
+                  onChange={(e) => setFormCrear({ ...formCrear, tema: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={inputStyle}
+                />
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-[#E4D2A4] mb-2">Área del derecho (etiqueta)</label>
-                  <select value={formCrear.categoria} onChange={(e) => setFormCrear({ ...formCrear, categoria: e.target.value })} className="w-full px-4 py-3 rounded-xl text-white outline-none focus:ring-2 focus:ring-[#DAA520]/50" style={{ ...inputStyle, background: "rgba(7, 24, 43, 0.9)" }}>
-                    {categoriasParaCrear.map((cat) => (<option key={cat} value={cat} className="bg-[#07182B]">{cat}</option>))}
+                  <select
+                    value={formCrear.categoria}
+                    onChange={(e) => setFormCrear({ ...formCrear, categoria: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl text-white outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                    style={{ ...inputStyle, background: "rgba(7, 24, 43, 0.9)" }}
+                  >
+                    {categoriasParaCrear.map((cat) => (
+                      <option key={cat} value={cat} className="bg-[#07182B]">
+                        {cat}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
                 <div>
                   <label className="block text-sm font-semibold text-[#E4D2A4] mb-2">Tono</label>
-                  <select value={formCrear.tono} onChange={(e) => setFormCrear({ ...formCrear, tono: e.target.value })} className="w-full px-4 py-3 rounded-xl text-white outline-none focus:ring-2 focus:ring-[#DAA520]/50" style={{ ...inputStyle, background: "rgba(7, 24, 43, 0.9)" }}>
-                    {["Cercano y humano", "Profesional", "Urgente", "Educativo"].map((t) => (<option key={t} value={t} className="bg-[#07182B]">{t}</option>))}
+                  <select
+                    value={formCrear.tono}
+                    onChange={(e) => setFormCrear({ ...formCrear, tono: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl text-white outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                    style={{ ...inputStyle, background: "rgba(7, 24, 43, 0.9)" }}
+                  >
+                    {["Cercano y humano", "Profesional", "Urgente", "Educativo"].map((t) => (
+                      <option key={t} value={t} className="bg-[#07182B]">
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
+
               <div>
                 <label className="block text-sm font-semibold text-[#E4D2A4] mb-2">Público objetivo (opcional)</label>
-                <input type="text" placeholder="Ej: jóvenes trabajadores, padres separados, arrendatarios..." value={formCrear.publico} onChange={(e) => setFormCrear({ ...formCrear, publico: e.target.value })} className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50" style={inputStyle} />
+                <input
+                  type="text"
+                  placeholder="Ej: jóvenes trabajadores, padres separados, arrendatarios..."
+                  value={formCrear.publico}
+                  onChange={(e) => setFormCrear({ ...formCrear, publico: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={inputStyle}
+                />
               </div>
+
               {errorGenerar && (
-                <div className="rounded-xl px-4 py-3 text-sm text-red-300" style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.4)" }}>
+                <div
+                  className="rounded-xl px-4 py-3 text-sm text-red-300"
+                  style={{
+                    background: "rgba(239, 68, 68, 0.1)",
+                    border: "1px solid rgba(239, 68, 68, 0.4)",
+                  }}
+                >
                   ❌ {errorGenerar}
                 </div>
               )}
+
               {!postGenerado && (
-                <button onClick={handleGenerar} disabled={generando} className="w-full py-3.5 rounded-xl font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100" style={{ background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)" }}>
-                  {generando ? <><RefreshCw className="w-4 h-4 animate-spin" /> Generando post...</> : <><Sparkles className="w-4 h-4" /> Generar post con IA</>}
+                <button
+                  onClick={handleGenerar}
+                  disabled={generando}
+                  className="w-full py-3.5 rounded-xl font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:hover:scale-100"
+                  style={{
+                    background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                    boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                  }}
+                >
+                  {generando ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      Generando post...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      Generar post con IA
+                    </>
+                  )}
                 </button>
               )}
             </div>
+
+            {/* Vista previa del post generado */}
             {postGenerado && (
               <div className="mt-6">
-                <div className="rounded-xl p-4 mb-4 flex items-start gap-3" style={{ background: "rgba(34, 197, 94, 0.12)", border: "1px solid rgba(34, 197, 94, 0.4)" }}>
+                {/* Confirmación de etiqueta */}
+                <div
+                  className="rounded-xl p-4 mb-4 flex items-start gap-3"
+                  style={{
+                    background: "rgba(34, 197, 94, 0.12)",
+                    border: "1px solid rgba(34, 197, 94, 0.4)",
+                  }}
+                >
                   <Tag className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-green-300 text-sm font-bold">✅ Post guardado como etiqueta en:</p>
                     <p className="text-white text-sm mt-1">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider" style={{ background: "rgba(139, 92, 246, 0.25)", color: "#C4B5FD", border: "1px solid rgba(139, 92, 246, 0.5)" }}>
+                      <span
+                        className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                        style={{
+                          background: "rgba(139, 92, 246, 0.25)",
+                          color: "#C4B5FD",
+                          border: "1px solid rgba(139, 92, 246, 0.5)",
+                        }}
+                      >
                         ✨ {postGenerado.categoria}
                       </span>
                     </p>
-                    <p className="text-white/60 text-xs mt-2">Ya aparece en el grid, filtrable y buscable junto a los posts originales.</p>
+                    <p className="text-white/60 text-xs mt-2">
+                      Ya aparece en el grid, filtrable y buscable junto a los posts originales.
+                    </p>
                   </div>
                 </div>
-                <div className="rounded-xl p-6 border border-[#DAA520]/30" style={{ background: "rgba(218, 165, 32, 0.06)" }}>
+
+                {/* Contenido del post */}
+                <div
+                  className="rounded-xl p-6 border border-[#DAA520]/30"
+                  style={{ background: "rgba(218, 165, 32, 0.06)" }}
+                >
                   <h3 className="text-lg font-bold text-white mb-3 leading-snug">{postGenerado.titulo}</h3>
-                  <p className="text-white/90 text-sm whitespace-pre-wrap leading-relaxed mb-4">{postGenerado.contenido}</p>
-                  <p className="text-[#E4D2A4] text-sm font-semibold mb-2">{postGenerado.cta.replace(/\[TU NÚMERO\]/g, whatsappNumber || "3001234567")}</p>
+                  <p className="text-white/90 text-sm whitespace-pre-wrap leading-relaxed mb-4">
+                    {postGenerado.contenido}
+                  </p>
+                  <p className="text-[#E4D2A4] text-sm font-semibold mb-2">
+                    {postGenerado.cta.replace(/\[TU NÚMERO\]/g, whatsappNumber || "3001234567")}
+                  </p>
                   <p className="text-white/40 text-xs italic">{postGenerado.disclaimer}</p>
                 </div>
+
+                {/* Chips de redes */}
                 <ChipsRedes />
+
+                {/* Botones de acción */}
                 <div className="flex gap-3 mt-4">
-                  <button onClick={() => verEnCategoria(postGenerado.categoria)} className="flex-1 px-4 py-3 rounded-xl text-sm font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-105" style={{ background: "linear-gradient(180deg, #C4B5FD 0%, #8B5CF6 100%)", boxShadow: "0 4px 0 #5B21B6" }}>
-                    <FolderOpen className="w-4 h-4" /> Ver en {postGenerado.categoria.split(" ").slice(0, 2).join(" ")}
+                  <button
+                    onClick={() => verEnCategoria(postGenerado.categoria)}
+                    className="flex-1 px-4 py-3 rounded-xl text-sm font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-105"
+                    style={{
+                      background: "linear-gradient(180deg, #C4B5FD 0%, #8B5CF6 100%)",
+                      boxShadow: "0 4px 0 #5B21B6",
+                    }}
+                  >
+                    <FolderOpen className="w-4 h-4" />
+                    Ver en {postGenerado.categoria.split(" ").slice(0, 2).join(" ")}
                   </button>
-                  <button onClick={() => handleCopy(postGenerado)} className="flex-1 px-4 py-3 rounded-xl text-sm font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-105" style={{ background: copiedId === postGenerado.id ? "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)" : "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)", boxShadow: copiedId === postGenerado.id ? "0 4px 0 #15803D" : "0 4px 0 #8B6914" }}>
-                    {copiedId === postGenerado.id ? <><Check className="w-4 h-4" /> ¡Copiado!</> : <><Copy className="w-4 h-4" /> Copiar</>}
+                  <button
+                    onClick={() => handleCopy(postGenerado)}
+                    className="flex-1 px-4 py-3 rounded-xl text-sm font-bold text-[#07182B] flex items-center justify-center gap-2 transition-all hover:scale-105"
+                    style={{
+                      background:
+                        copiedId === postGenerado.id
+                          ? "linear-gradient(180deg, #86EFAC 0%, #22C55E 100%)"
+                          : "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                      boxShadow: copiedId === postGenerado.id ? "0 4px 0 #15803D" : "0 4px 0 #8B6914",
+                    }}
+                  >
+                    {copiedId === postGenerado.id ? (
+                      <>
+                        <Check className="w-4 h-4" /> ¡Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" /> Copiar
+                      </>
+                    )}
                   </button>
                 </div>
-                <button onClick={handleGenerar} disabled={generando} className="w-full mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-white/70 flex items-center justify-center gap-2 transition-all hover:text-white hover:bg-white/5" style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.2)" }}>
-                  {generando ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Regenerar otro post con IA
+
+                <button
+                  onClick={handleGenerar}
+                  disabled={generando}
+                  className="w-full mt-3 px-4 py-2.5 rounded-xl text-xs font-semibold text-white/70 flex items-center justify-center gap-2 transition-all hover:text-white hover:bg-white/5"
+                  style={{
+                    background: "rgba(255, 255, 255, 0.05)",
+                    border: "1px solid rgba(255, 255, 255, 0.2)",
+                  }}
+                >
+                  {generando ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  Regenerar otro post con IA
                 </button>
               </div>
             )}
