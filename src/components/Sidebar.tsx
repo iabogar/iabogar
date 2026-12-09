@@ -43,15 +43,15 @@ const ACCESOS: NavItem[] = [
   { id: "terminos", label: "Términos procesales", href: "/dashboard", icon: ScrollText, color: "#EC4899" },
 ];
 
-// ===== COLOR AZUL ACRÍLICO (del ícono del mazo) =====
 const AZUL_ACRILICO = "rgba(59, 89, 152, 0.88)";
 const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
 
 export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const [expandido, setExpandido] = useState(true);
-  const [railExpandido, setRailExpandido] = useState(false);
   const [menuAvatar, setMenuAvatar] = useState(false);
   const [indiceActivo, setIndiceActivo] = useState(0);
+  const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
+  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const pathname = usePathname();
   const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -60,13 +60,10 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
   const ANCHO_COLAPSADO = 72;
   const ANCHO_EXPANDIDO = 260;
-  const RAIL_BASE = 40; // 3 veces más ancha que antes (12px → 40px)
-  const RAIL_EXPANDIDO = 56;
 
   useEffect(() => {
-    const anchoTotal = (expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO) + (railExpandido ? RAIL_EXPANDIDO : RAIL_BASE);
-    onWidthChange?.(anchoTotal);
-  }, [expandido, railExpandido, onWidthChange]);
+    onWidthChange?.(expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO);
+  }, [expandido, onWidthChange]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -90,7 +87,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const esActivo = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
-  // ===== NAVEGACIÓN CON TECLADO =====
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -105,7 +101,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
     }
   }, [indiceActivo, router]);
 
-  // ===== NAVEGACIÓN TÁCTIL =====
   const touchStartY = useRef<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
@@ -127,9 +122,14 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
   return (
     <aside
-      className="fixed left-0 top-0 h-screen z-40 flex overflow-hidden"
+      className="fixed left-0 top-0 h-screen z-40 flex flex-col overflow-hidden"
       style={{
-        width: (expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO) + (railExpandido ? RAIL_EXPANDIDO : RAIL_BASE),
+        width: expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO,
+        background: `linear-gradient(180deg, ${AZUL_ACRILICO} 0%, ${AZUL_ACRILICO_OSCURO} 100%)`,
+        backdropFilter: "blur(20px) saturate(1.4)",
+        WebkitBackdropFilter: "blur(20px) saturate(1.4)",
+        borderRight: "1px solid rgba(147,197,253,0.25)",
+        boxShadow: "8px 0 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1)",
         transition: "width 0.45s cubic-bezier(0.4,0,0.2,1)",
       }}
       onKeyDown={handleKeyDown}
@@ -139,20 +139,9 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
       role="navigation"
       aria-label="Navegación principal"
     >
-      {/* ===== PANEL AZUL ACRÍLICO ===== */}
-      <div
-        className="relative flex flex-col overflow-hidden"
-        style={{
-          width: expandido ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO,
-          background: `linear-gradient(180deg, ${AZUL_ACRILICO} 0%, ${AZUL_ACRILICO_OSCURO} 100%)`,
-          backdropFilter: "blur(20px) saturate(1.4)",
-          WebkitBackdropFilter: "blur(20px) saturate(1.4)",
-          borderRight: "1px solid rgba(147,197,253,0.25)",
-          boxShadow: "8px 0 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1)",
-          transition: "width 0.45s cubic-bezier(0.4,0,0.2,1)",
-        }}
-      >
-        <div className={`flex flex-col h-full ${expandido ? "opacity-100" : "opacity-0 pointer-events-none"} transition-opacity duration-300`}>
+      {/* ===== MODO EXPANDIDO ===== */}
+      {expandido && (
+        <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center gap-3 p-4">
             <div
@@ -170,7 +159,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
               <p className="text-[10px] text-blue-200/80 leading-tight">Abogados Colombia</p>
             </div>
             <button
-              onClick={() => setExpandido(!expandido)}
+              onClick={() => setExpandido(false)}
               className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:bg-white/10"
               style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}
             >
@@ -190,7 +179,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
             </div>
           </div>
 
-          {/* Nav */}
+          {/* Nav con hover azul oscuro + escala */}
           <nav
             ref={navRef}
             className="flex-1 overflow-y-auto px-3 space-y-1.5 pb-2"
@@ -200,28 +189,61 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
               const Icono = item.icon;
               const activo = esActivo(item.href);
               const enfocado = idx === indiceActivo;
+              const hovered = hoveredItem === item.id;
               return (
-                <Link
-                  key={item.id}
-                  ref={(el) => { itemRefs.current[idx] = el; }}
-                  href={item.href}
-                  onClick={() => setIndiceActivo(idx)}
-                  className={`group relative flex items-center gap-3 rounded-xl transition-all duration-300 ${activo ? "pr-0" : "px-3 py-2.5"} ${enfocado && !activo ? "ring-2 ring-white/40" : ""}`}
-                  style={{
-                    background: activo ? "linear-gradient(135deg, rgba(248,250,252,0.95) 0%, rgba(226,232,240,0.92) 100%)" : enfocado ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.06)",
-                    border: activo ? "1px solid rgba(255,255,255,0.7)" : "1px solid rgba(255,255,255,0.15)",
-                    boxShadow: activo ? "0 6px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.9)" : "none",
-                    ...(activo ? { marginRight: "-12px", paddingRight: "12px", borderRadius: "12px 0 0 12px" } : {}),
-                  }}
-                >
-                  <Icono className="w-5 h-5 flex-shrink-0" style={{ color: activo ? "#0d1b2a" : "#dbeafe" }} />
-                  <span className="text-sm font-semibold whitespace-nowrap" style={{ color: activo ? "#0d1b2a" : "#dbeafe" }}>{item.label}</span>
-                  {item.badge && (
-                    <span className="absolute right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
-                      {item.badge}
-                    </span>
-                  )}
-                </Link>
+                <div key={item.id} className="flex items-center gap-2">
+                  <Link
+                    ref={(el) => { itemRefs.current[idx] = el; }}
+                    href={item.href}
+                    onClick={() => setIndiceActivo(idx)}
+                    onMouseEnter={() => setHoveredItem(item.id)}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    className={`group relative flex-1 flex items-center gap-3 rounded-xl transition-all duration-300 ${activo ? "pr-0" : "px-3 py-2.5"} ${enfocado && !activo ? "ring-2 ring-white/40" : ""}`}
+                    style={{
+                      background: activo
+                        ? "linear-gradient(135deg, rgba(248,250,252,0.95) 0%, rgba(226,232,240,0.92) 100%)"
+                        : hovered
+                        ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
+                        : enfocado
+                        ? "rgba(255,255,255,0.12)"
+                        : "rgba(255,255,255,0.06)",
+                      border: activo
+                        ? "1px solid rgba(255,255,255,0.7)"
+                        : hovered
+                        ? "1px solid rgba(255,255,255,0.3)"
+                        : "1px solid rgba(255,255,255,0.15)",
+                      boxShadow: activo
+                        ? "0 6px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.9)"
+                        : hovered
+                        ? "0 6px 18px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.15)"
+                        : "none",
+                      transform: hovered && !activo ? "scale(1.04)" : "scale(1)",
+                      ...(activo ? { marginRight: "-8px", paddingRight: "8px", borderRadius: "12px 0 0 12px" } : {}),
+                    }}
+                  >
+                    <Icono className="w-5 h-5 flex-shrink-0" style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }} />
+                    <span className="text-sm font-semibold whitespace-nowrap" style={{ color: activo ? "#0d1b2a" : hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
+                    {item.badge && (
+                      <span className="absolute right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                  <Link
+                    href={item.href}
+                    onClick={() => setIndiceActivo(idx)}
+                    onMouseEnter={() => setHoveredItem(item.id)}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300"
+                    style={{
+                      background: activo || hovered ? "linear-gradient(135deg,#0d1b2a,#1d4ed8)" : "rgba(255,255,255,0.1)",
+                      boxShadow: activo || hovered ? "0 4px 10px rgba(13,27,42,0.4)" : "none",
+                      transform: hovered ? "scale(1.15)" : "scale(1)",
+                    }}
+                  >
+                    <Icono className="w-4 h-4" style={{ color: activo || hovered ? "#ffffff" : "#dbeafe" }} />
+                  </Link>
+                </div>
               );
             })}
 
@@ -230,12 +252,39 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
             </div>
             {ACCESOS.map((item) => {
               const Icono = item.icon;
+              const hovered = hoveredItem === item.id;
               return (
-                <Link key={item.id} href={item.href} className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 hover:bg-white/10" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.15)" }}>
-                  <Icono className="w-5 h-5 flex-shrink-0" style={{ color: item.color }} />
-                  <span className="text-sm font-semibold whitespace-nowrap text-[#dbeafe]">{item.label}</span>
-                  <span className="ml-auto w-2 h-2 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
-                </Link>
+                <div key={item.id} className="flex items-center gap-2">
+                  <Link
+                    href={item.href}
+                    onMouseEnter={() => setHoveredItem(item.id)}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300"
+                    style={{
+                      background: hovered ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)" : "rgba(255,255,255,0.06)",
+                      border: hovered ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.15)",
+                      boxShadow: hovered ? "0 6px 18px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.15)" : "none",
+                      transform: hovered ? "scale(1.04)" : "scale(1)",
+                    }}
+                  >
+                    <Icono className="w-5 h-5 flex-shrink-0" style={{ color: hovered ? "#ffffff" : item.color }} />
+                    <span className="text-sm font-semibold whitespace-nowrap" style={{ color: hovered ? "#ffffff" : "#dbeafe" }}>{item.label}</span>
+                    <span className="ml-auto w-2 h-2 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
+                  </Link>
+                  <Link
+                    href={item.href}
+                    onMouseEnter={() => setHoveredItem(item.id)}
+                    onMouseLeave={() => setHoveredItem(null)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300"
+                    style={{
+                      background: hovered ? "linear-gradient(135deg,#0d1b2a,#1d4ed8)" : "rgba(255,255,255,0.1)",
+                      boxShadow: hovered ? "0 4px 10px rgba(13,27,42,0.4)" : "none",
+                      transform: hovered ? "scale(1.15)" : "scale(1)",
+                    }}
+                  >
+                    <Icono className="w-4 h-4" style={{ color: hovered ? "#ffffff" : item.color }} />
+                  </Link>
+                </div>
               );
             })}
           </nav>
@@ -293,99 +342,118 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
             )}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* ===== RAIL BLANCO CON ICONOS (3x más ancho, desplegable, redondeado) ===== */}
-      <div
-        onMouseEnter={() => setRailExpandido(true)}
-        onMouseLeave={() => setRailExpandido(false)}
-        className="relative flex flex-col items-center py-3 gap-1.5 overflow-y-auto"
-        style={{
-          width: railExpandido ? RAIL_EXPANDIDO : RAIL_BASE,
-          background: "linear-gradient(180deg, rgba(248,250,252,0.95) 0%, rgba(226,232,240,0.92) 100%)",
-          borderRadius: "20px",
-          boxShadow: "0 8px 28px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.9)",
-          transition: "width 0.4s cubic-bezier(0.4,0,0.2,1)",
-          scrollbarWidth: "none",
-        }}
-      >
-        {/* Toggle */}
-        <button
-          onClick={() => setExpandido(!expandido)}
-          className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 active:scale-95"
-          style={{ background: "linear-gradient(135deg,#3b82f6,#1d4ed8)", boxShadow: "0 4px 10px rgba(59,130,246,0.5)" }}
-        >
-          {expandido ? <ChevronLeft className="w-4 h-4 text-white" /> : <ChevronRight className="w-4 h-4 text-white" />}
-        </button>
+      {/* ===== MODO COLAPSADO: SOLO ICONOS ===== */}
+      {!expandido && (
+        <div className="flex flex-col h-full items-center py-3 gap-1.5 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
+          {/* Botón expandir */}
+          <button
+            onClick={() => setExpandido(true)}
+            className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all hover:scale-110 hover:bg-white/10"
+            style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)" }}
+            title="Expandir"
+          >
+            <ChevronRight className="w-5 h-5 text-blue-100" />
+          </button>
 
-        <div className="w-6 h-px" style={{ background: "rgba(13,33,58,0.15)" }} />
+          <div className="w-8 h-px my-1" style={{ background: "rgba(255,255,255,0.2)" }} />
 
-        {/* Iconos de navegación */}
-        {NAV_ITEMS.map((item, idx) => {
-          const Icono = item.icon;
-          const activo = esActivo(item.href);
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              title={item.label}
-              onClick={() => setIndiceActivo(idx)}
-              className="relative w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110"
-              style={{
-                background: activo ? "linear-gradient(135deg,#0d1b2a,#1d4ed8)" : "transparent",
-                boxShadow: activo ? "0 4px 10px rgba(13,27,42,0.4)" : "none",
-              }}
+          {/* Iconos de navegación */}
+          {NAV_ITEMS.map((item, idx) => {
+            const Icono = item.icon;
+            const activo = esActivo(item.href);
+            const hovered = hoveredIcon === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={() => setIndiceActivo(idx)}
+                onMouseEnter={() => setHoveredIcon(item.id)}
+                onMouseLeave={() => setHoveredIcon(null)}
+                title={item.label}
+                className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300"
+                style={{
+                  background: activo
+                    ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
+                    : hovered
+                    ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)"
+                    : "rgba(255,255,255,0.06)",
+                  boxShadow: activo || hovered ? "0 4px 12px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.1)" : "none",
+                  border: activo ? "1px solid rgba(255,255,255,0.3)" : "1px solid rgba(255,255,255,0.1)",
+                  transform: hovered && !activo ? "scale(1.15)" : "scale(1)",
+                }}
+              >
+                <Icono className="w-5 h-5" style={{ color: activo || hovered ? "#ffffff" : "#dbeafe" }} />
+                {item.badge && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 rounded-full text-[8px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a", boxShadow: "0 2px 6px rgba(218,165,32,0.5)" }}>
+                    {item.badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+
+          <div className="w-8 h-px my-1" style={{ background: "rgba(255,255,255,0.2)" }} />
+
+          {/* Iconos de accesos */}
+          {ACCESOS.map((item) => {
+            const Icono = item.icon;
+            const hovered = hoveredIcon === item.id;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onMouseEnter={() => setHoveredIcon(item.id)}
+                onMouseLeave={() => setHoveredIcon(null)}
+                title={item.label}
+                className="relative w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300"
+                style={{
+                  background: hovered ? "linear-gradient(135deg, #0d1b2a 0%, #1d4ed8 100%)" : "rgba(255,255,255,0.06)",
+                  boxShadow: hovered ? "0 4px 12px rgba(13,27,42,0.5), inset 0 1px 0 rgba(255,255,255,0.1)" : "none",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  transform: hovered ? "scale(1.15)" : "scale(1)",
+                }}
+              >
+                <Icono className="w-5 h-5" style={{ color: hovered ? "#ffffff" : item.color }} />
+                <span className="absolute bottom-0.5 w-1.5 h-1.5 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
+              </Link>
+            );
+          })}
+
+          <div className="flex-1" />
+
+          {/* Avatar */}
+          <div className="relative">
+            <button
+              onClick={() => setMenuAvatar(!menuAvatar)}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-[#0d1b2a] flex-shrink-0 hover:scale-110 transition-all"
+              style={{ background: "linear-gradient(135deg,#F59E0B,#EA580C)", boxShadow: "0 3px 10px rgba(234,88,12,0.5)", border: "2px solid rgba(255,255,255,0.3)" }}
             >
-              <Icono className="w-4 h-4" style={{ color: activo ? "#ffffff" : "#0d1b2a" }} />
-              {item.badge && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full text-[8px] font-bold flex items-center justify-center" style={{ background: "linear-gradient(135deg,#E4D2A4,#DAA520)", color: "#0d1b2a" }}>
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-
-        <div className="w-6 h-px my-1" style={{ background: "rgba(13,33,58,0.15)" }} />
-
-        {/* Iconos de accesos */}
-        {ACCESOS.map((item) => {
-          const Icono = item.icon;
-          return (
-            <Link key={item.id} href={item.href} title={item.label} className="relative w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:scale-110" style={{ background: "transparent" }}>
-              <Icono className="w-4 h-4" style={{ color: item.color }} />
-              <span className="absolute bottom-0 w-1.5 h-1.5 rounded-full" style={{ background: item.color, boxShadow: `0 0 6px ${item.color}` }} />
-            </Link>
-          );
-        })}
-
-        <div className="w-6 h-px" style={{ background: "rgba(13,33,58,0.15)" }} />
-
-        {/* Avatar */}
-        <button onClick={() => setMenuAvatar(!menuAvatar)} className="relative w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-[#0d1b2a] flex-shrink-0 hover:scale-110 transition-all" style={{ background: "linear-gradient(135deg,#F59E0B,#EA580C)", boxShadow: "0 3px 10px rgba(234,88,12,0.5)", border: "2px solid #fff" }}>
-          {iniciales}
-          <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full border-2" style={{ background: "#10B981", borderColor: "#fff" }} />
-        </button>
-
-        {menuAvatar && (
-          <div ref={menuRef} className="absolute left-2 bottom-16 w-44 rounded-xl overflow-hidden z-50" style={{ background: AZUL_ACRILICO_OSCURO, border: "1px solid rgba(255,255,255,0.25)", boxShadow: "0 12px 32px rgba(0,0,0,0.5)", backdropFilter: "blur(20px)", animation: "fadeInUp 0.25s ease" }}>
-            <div className="px-3 py-2.5 border-b" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
-              <p className="text-xs font-bold text-white">{nombre}</p>
-              <p className="text-[10px] text-blue-200/80">{usuario?.plan || "PRO"} · {usados}/{maximo} IA</p>
-            </div>
-            {[
-              { label: "Perfil", icon: User, action: () => router.push("/dashboard") },
-              { label: "Configuración", icon: Settings, action: () => router.push("/dashboard") },
-              { label: "Cerrar sesión", icon: LogOut, danger: true, action: handleLogout },
-            ].map((op) => (
-              <button key={op.label} onClick={() => { setMenuAvatar(false); op.action(); }} className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10" style={{ color: op.danger ? "#FCA5A5" : "#dbeafe" }}>
-                <op.icon className="w-3.5 h-3.5" />
-                {op.label}
-              </button>
-            ))}
+              {iniciales}
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2" style={{ background: "#10B981", borderColor: AZUL_ACRILICO_OSCURO }} />
+            </button>
+            {menuAvatar && (
+              <div ref={menuRef} className="absolute left-12 bottom-0 w-44 rounded-xl overflow-hidden z-50" style={{ background: AZUL_ACRILICO_OSCURO, border: "1px solid rgba(255,255,255,0.25)", boxShadow: "0 12px 32px rgba(0,0,0,0.5)", backdropFilter: "blur(20px)", animation: "fadeInUp 0.25s ease" }}>
+                <div className="px-3 py-2.5 border-b" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
+                  <p className="text-xs font-bold text-white">{nombre}</p>
+                  <p className="text-[10px] text-blue-200/80">{usuario?.plan || "PRO"} · {usados}/{maximo} IA</p>
+                </div>
+                {[
+                  { label: "Perfil", icon: User, action: () => router.push("/dashboard") },
+                  { label: "Configuración", icon: Settings, action: () => router.push("/dashboard") },
+                  { label: "Cerrar sesión", icon: LogOut, danger: true, action: handleLogout },
+                ].map((op) => (
+                  <button key={op.label} onClick={() => { setMenuAvatar(false); op.action(); }} className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors hover:bg-white/10" style={{ color: op.danger ? "#FCA5A5" : "#dbeafe" }}>
+                    <op.icon className="w-3.5 h-3.5" />
+                    {op.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes fadeInUp { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:translateY(0);} }
