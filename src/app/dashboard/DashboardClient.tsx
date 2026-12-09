@@ -1,42 +1,163 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
-import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap } from "lucide-react";
+import { Plus, FolderOpen, Megaphone, FileText, Sparkles, BarChart3, Zap, X } from "lucide-react";
 
 interface Expediente {
-  id: string; numero: string; cliente: string; asunto: string;
-  juzgado: string; ciudad: string; estado: string; created_at: string;
+  id: string;
+  numero: string;
+  cliente: string;
+  asunto: string;
+  juzgado: string;
+  ciudad: string;
+  estado: string;
+  created_at: string;
 }
 
-interface DashboardClientProps {
-  expedientes: Expediente[];
-  usuario: { nombre: string; iniciales: string; plan: string; usados: number; maximo: number };
+interface Usuario {
+  nombre: string;
+  iniciales: string;
+  plan: string;
+  usados: number;
+  maximo: number;
 }
 
 const ACCESOS_RAPIDOS = [
   { nombre: "Marketing", descripcion: "100 posts + IA", href: "/dashboard/marketing", icono: Megaphone, color: "#DAA520" },
-  { nombre: "Plantillas", descripcion: "Documentos legales", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
+  { nombre: "Plantillas", descripcion: "61 plantillas", href: "/dashboard/plantillas", icono: FileText, color: "#3B82F6" },
   { nombre: "Prompts", descripcion: "1.503 prompts", href: "/dashboard/prompts", icono: Sparkles, color: "#8B5CF6" },
   { nombre: "Estadísticas", descripcion: "Tu actividad", href: "/dashboard/estadisticas", icono: BarChart3, color: "#10B981" },
 ];
 
-// ===== COLOR AZUL ACRÍLICO (mismo que la sidebar y el ícono del mazo) =====
 const AZUL_ACRILICO = "rgba(59, 89, 152, 0.88)";
 const AZUL_ACRILICO_OSCURO = "rgba(42, 65, 115, 0.92)";
 
-export default function DashboardClient({ expedientes, usuario }: DashboardClientProps) {
+export default function DashboardClient() {
   const router = useRouter();
   const [sidebarWidth, setSidebarWidth] = useState(260);
+  const [expedientes, setExpedientes] = useState<Expediente[]>([]);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [mostrarCrear, setMostrarCrear] = useState(false);
+  const [formExpediente, setFormExpediente] = useState({
+    numero: "",
+    cliente: "",
+    asunto: "",
+    juzgado: "",
+    ciudad: "",
+  });
+  const [creando, setCreando] = useState(false);
+
+  // 🆕 Cargar usuario real y sus expedientes
+  useEffect(() => {
+    const cargar = async () => {
+      const token = localStorage.getItem("iabogar_token");
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+
+      try {
+        // 1. Obtener usuario real
+        const resUser = await fetch("/api/v1/auth/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const dataUser = await resUser.json();
+
+        if (resUser.ok && dataUser.abogado) {
+          const a = dataUser.abogado;
+          const iniciales = a.nombre
+            .split(" ")
+            .map((n: string) => n[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+          setUsuario({
+            nombre: a.nombre,
+            iniciales,
+            plan: a.plan_id || "free",
+            usados: a.llamadas_ia_usadas || 0,
+            maximo: 100,
+          });
+        }
+
+        // 2. Obtener expedientes del usuario (el endpoint ya filtra por abogado_id)
+        const resExp = await fetch("/api/v1/expedientes", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const dataExp = await resExp.json();
+
+        if (resExp.ok) {
+          setExpedientes(dataExp.expedientes || []);
+        }
+      } catch (err) {
+        console.error("Error cargando datos:", err);
+      } finally {
+        setCargando(false);
+      }
+    };
+    cargar();
+  }, [router]);
+
+  // 🆕 Crear expediente
+  const handleCrear = async () => {
+    if (!formExpediente.numero || !formExpediente.cliente || !formExpediente.asunto) {
+      alert("Completa los campos obligatorios (*)");
+      return;
+    }
+
+    setCreando(true);
+    try {
+      const token = localStorage.getItem("iabogar_token");
+      const res = await fetch("/api/v1/expedientes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(formExpediente),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        setExpedientes((prev) => [data.expediente, ...prev]);
+        setMostrarCrear(false);
+        setFormExpediente({ numero: "", cliente: "", asunto: "", juzgado: "", ciudad: "" });
+      } else {
+        alert("❌ " + (data.message || "Error al crear"));
+      }
+    } catch (err) {
+      alert("❌ Error de conexión");
+    } finally {
+      setCreando(false);
+    }
+  };
+
+  if (cargando) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: AZUL_ACRILICO_OSCURO }}>
+        <div className="text-white text-xl">Cargando...</div>
+      </div>
+    );
+  }
+
+  if (!usuario) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: AZUL_ACRILICO_OSCURO }}>
+        <div className="text-white text-xl">No autenticado</div>
+      </div>
+    );
+  }
 
   return (
     <main className="relative min-h-screen overflow-hidden">
-      {/* Sidebar vertical */}
+      {/* Sidebar */}
       <Sidebar onWidthChange={setSidebarWidth} usuario={usuario} />
 
-      {/* Contenido desplazado */}
+      {/* Contenido */}
       <div
         className="relative z-10 min-h-screen flex flex-col"
         style={{ marginLeft: sidebarWidth, transition: "margin-left 0.45s cubic-bezier(0.4,0,0.2,1)" }}
@@ -44,7 +165,7 @@ export default function DashboardClient({ expedientes, usuario }: DashboardClien
         <div className="fixed inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/abogado2.png')" }} />
         <div className="fixed inset-0 bg-gradient-to-br from-[#07182B]/20 via-[#102B4E]/15 to-[#07182B]/25" />
 
-        {/* ===== NAVBAR HORIZONTAL (azul acrílico igual que la sidebar) ===== */}
+        {/* Navbar horizontal */}
         <header
           className="relative z-10 border-b"
           style={{
@@ -60,8 +181,6 @@ export default function DashboardClient({ expedientes, usuario }: DashboardClien
               <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogar Dashboard</h1>
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
-
-            {/* Chip PRO 3D flotando */}
             <div
               className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105"
               style={{
@@ -110,8 +229,9 @@ export default function DashboardClient({ expedientes, usuario }: DashboardClien
               Mis Expedientes
               <span className="text-sm font-normal text-white/50">({expedientes.length})</span>
             </h2>
+            {/* 🆕 Botón Nuevo expediente funcional */}
             <button
-              onClick={() => router.push("/dashboard")}
+              onClick={() => setMostrarCrear(true)}
               className="px-5 py-2.5 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:-translate-y-1 hover:scale-105 active:translate-y-0"
               style={{
                 background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
@@ -130,7 +250,7 @@ export default function DashboardClient({ expedientes, usuario }: DashboardClien
               <h3 className="text-xl font-serif font-bold text-white mb-2">Aún no tienes expedientes</h3>
               <p className="text-white/60 mb-6">Crea tu primer expediente para comenzar</p>
               <button
-                onClick={() => router.push("/dashboard")}
+                onClick={() => setMostrarCrear(true)}
                 className="px-6 py-3 rounded-xl font-bold text-[#07182B] transition-all hover:-translate-y-1 hover:scale-105"
                 style={{ background: "linear-gradient(180deg,#E4D2A4,#DAA520,#B8860B)", boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)" }}
               >
@@ -168,6 +288,104 @@ export default function DashboardClient({ expedientes, usuario }: DashboardClien
           )}
         </div>
       </div>
+
+      {/* ===== MODAL CREAR EXPEDIENTE ===== */}
+      {mostrarCrear && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}
+          onClick={() => setMostrarCrear(false)}
+        >
+          <div
+            className="rounded-2xl border border-white/30 p-8 max-w-lg w-full"
+            style={{
+              background: AZUL_ACRILICO_OSCURO,
+              boxShadow: "0 25px 50px rgba(0,0,0,0.6)",
+              backdropFilter: "blur(20px)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-serif font-bold text-white">📁 Nuevo expediente</h2>
+              <button onClick={() => setMostrarCrear(false)} className="text-white/60 hover:text-white text-2xl">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Número de expediente *</label>
+                <input
+                  type="text"
+                  value={formExpediente.numero}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, numero: e.target.value })}
+                  placeholder="EXP-2026-001"
+                  className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Cliente *</label>
+                <input
+                  type="text"
+                  value={formExpediente.cliente}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, cliente: e.target.value })}
+                  placeholder="Nombre completo del cliente"
+                  className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Asunto *</label>
+                <input
+                  type="text"
+                  value={formExpediente.asunto}
+                  onChange={(e) => setFormExpediente({ ...formExpediente, asunto: e.target.value })}
+                  placeholder="Ej: Despido sin justa causa"
+                  className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                  style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Juzgado</label>
+                  <input
+                    type="text"
+                    value={formExpediente.juzgado}
+                    onChange={(e) => setFormExpediente({ ...formExpediente, juzgado: e.target.value })}
+                    placeholder="Juzgado..."
+                    className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#E4D2A4] mb-1">Ciudad</label>
+                  <input
+                    type="text"
+                    value={formExpediente.ciudad}
+                    onChange={(e) => setFormExpediente({ ...formExpediente, ciudad: e.target.value })}
+                    placeholder="Bogotá D.C."
+                    className="w-full px-4 py-2.5 rounded-xl text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#DAA520]/50"
+                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.25)" }}
+                  />
+                </div>
+              </div>
+
+              <button
+                onClick={handleCrear}
+                disabled={creando}
+                className="w-full py-3 rounded-xl font-bold text-[#07182B] transition-all hover:scale-[1.02] disabled:opacity-60"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                {creando ? "⏳ Creando..." : "✨ Crear expediente"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
