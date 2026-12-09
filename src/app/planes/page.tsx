@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
@@ -163,7 +164,16 @@ export default function PlanesPage() {
         <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button onClick={() => router.push("/dashboard")} className="text-white/70 hover:text-white text-2xl">←</button>
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                ← Dashboard
+              </Link>
               <div>
                 <h1 className="text-xl font-serif font-bold text-white">💳 Planes y Suscripción</h1>
                 <p className="text-sm text-[#E4D2A4]">Elige el plan que mejor se adapte a tu práctica</p>

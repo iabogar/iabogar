@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import CampoDictable from "@/components/CampoDictable";
 
 interface Campo { key: string; label: string; placeholder?: string; obligatorio?: boolean }
@@ -16,8 +17,8 @@ interface Prompt {
 
 function PromptDetalleContent() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
+  const categoria = params.categoria as string;
 
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [valores, setValores] = useState<Record<string, string>>({});
@@ -60,11 +61,19 @@ function PromptDetalleContent() {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[#07182B]"><div className="text-white">⏳ Cargando...</div></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#07182B]">
+        <div className="text-white">⏳ Cargando...</div>
+      </div>
+    );
   }
 
   if (!prompt) {
-    return <div className="min-h-screen flex items-center justify-center bg-[#07182B]"><div className="text-white">Prompt no encontrado</div></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#07182B]">
+        <div className="text-white">Prompt no encontrado</div>
+      </div>
+    );
   }
 
   return (
@@ -75,14 +84,37 @@ function PromptDetalleContent() {
       <div className="relative z-10 min-h-screen flex flex-col">
         <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <button onClick={() => router.push(`/dashboard/prompts/${params.categoria}`)} className="text-white/70 hover:text-white text-2xl">←</button>
-              <div>
-                <span className="px-2 py-0.5 rounded-full text-xs bg-[#DAA520]/20 text-[#FFE066] border border-[#DAA520]/40">
-                  Calculadora
-                </span>
-                <h1 className="text-xl font-serif font-bold text-white mt-1">{prompt.titulo}</h1>
-              </div>
+            <div className="flex items-center gap-3">
+              {/* 🆕 BOTÓN DORADO 3D: Volver al Dashboard */}
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
+              >
+                ← Dashboard
+              </Link>
+
+              {/* 🆕 BOTÓN SECUNDARIO: Volver a la categoría */}
+              <Link
+                href={`/dashboard/prompts/${categoria}`}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-white/80 flex items-center gap-1.5 transition-all hover:text-white hover:bg-white/10"
+                style={{
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                }}
+              >
+                ← Volver a {categoria}
+              </Link>
+            </div>
+
+            <div className="text-right">
+              <span className="px-2 py-0.5 rounded-full text-xs bg-[#DAA520]/20 text-[#FFE066] border border-[#DAA520]/40">
+                Calculadora
+              </span>
+              <h1 className="text-xl font-serif font-bold text-white mt-1">{prompt.titulo}</h1>
             </div>
           </div>
         </header>

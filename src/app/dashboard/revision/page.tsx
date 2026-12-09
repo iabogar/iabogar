@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const checklistItems = [
   { id: 1, categoria: "Formal", texto: "El documento incluye fecha y lugar de firma", peso: "alto" },
@@ -25,7 +25,6 @@ const checklistItems = [
 ];
 
 export default function RevisionPage() {
-  const router = useRouter();
   const [checked, setChecked] = useState<Record<number, boolean>>({});
 
   const toggleCheck = (id: number) => {
@@ -53,12 +52,17 @@ export default function RevisionPage() {
         <header className="border-b border-[#C0C0C0]/40 backdrop-blur-md bg-gradient-to-r from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/80">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.push("/dashboard")}
-                className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E8E8E8] via-[#C0C0C0] to-[#A8A8A8] border border-[#D3D3D3] flex items-center justify-center hover:from-[#F0F0F0] hover:to-[#B0B0B0] transition-all shadow-[0_2px_4px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.5)]"
+              {/* 🆕 BOTÓN DORADO 3D DE REGRESO */}
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
               >
-                <span className="text-[#07182B] font-bold">←</span>
-              </button>
+                ← Dashboard
+              </Link>
               <div>
                 <h1 className="text-xl font-serif font-bold bg-gradient-to-r from-[#E4D2A4] via-[#DAA520] to-[#E4D2A4] bg-clip-text text-transparent drop-shadow-lg">
                   Fase 4: Revisión
@@ -180,9 +184,10 @@ export default function RevisionPage() {
           {/* Botones de acción */}
           {porcentaje === 100 && (
             <div className="mt-8 flex gap-3">
-              <button
-                onClick={() => router.push("/dashboard/presentacion")}
-                className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all"
+              {/* 🆕 BOTÓN DORADO 3D PARA IR A PRESENTACIÓN */}
+              <Link
+                href="/dashboard/presentacion"
+                className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all hover:scale-105 active:scale-95"
                 style={{
                   background: "linear-gradient(180deg, #F0E68C 0%, #DAA520 40%, #B8860B 100%)",
                   border: "2px solid #E4D2A4",
@@ -190,13 +195,18 @@ export default function RevisionPage() {
                 }}
               >
                 📊 Ir a Presentación
-              </button>
-              <button
-                onClick={() => router.push("/dashboard/redaccion")}
-                className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all bg-gradient-to-br from-[#E8E8E8] via-[#C0C0C0] to-[#A8A8A8] border-2 border-[#D3D3D3] hover:from-[#F0F0F0] hover:to-[#B0B0B0] shadow-[0_2px_4px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.5)]"
+              </Link>
+              {/* 🆕 BOTÓN DORADO 3D PARA VOLVER A REDACCIÓN */}
+              <Link
+                href="/dashboard/redaccion"
+                className="px-6 py-3 rounded-xl font-semibold text-[#07182B] transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
               >
                 ✍️ Volver a Redacción
-              </button>
+              </Link>
             </div>
           )}
         </div>

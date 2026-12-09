@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface Norma {
   id: string;
@@ -29,7 +29,6 @@ interface Sentencia {
 }
 
 export default function InvestigacionPage() {
-  const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const [materia, setMateria] = useState("");
   const [resultados, setResultados] = useState<Norma[]>([]);
@@ -118,12 +117,17 @@ export default function InvestigacionPage() {
         <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.push("/dashboard")}
-                className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center hover:bg-white/25 transition-all"
+              {/* 🆕 BOTÓN DORADO 3D DE REGRESO */}
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                style={{
+                  background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
+                  boxShadow: "0 4px 0 #8B6914, 0 8px 16px rgba(218,165,32,0.4)",
+                }}
               >
-                <span className="text-white">←</span>
-              </button>
+                ← Dashboard
+              </Link>
               <div>
                 <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">
                   Fase 1: Investigación
