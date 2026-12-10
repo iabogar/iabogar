@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, FolderOpen, Search, Brain, PenLine, Scale,
@@ -88,7 +89,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("IAbogados_token");
+    localStorage.removeItem("iabogar_token");  // ✅ Correcto
     router.push("/login");
   };
 
@@ -167,21 +168,20 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
       {/* ===== MODO EXPANDIDO ===== */}
       {expandido && (
         <div className="flex flex-col h-full">
-          {/* Logo */}
+          {/* Logo IAbogados */}
           <div className="flex items-center gap-3 p-4">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{
-                background: "linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%)",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.3)",
-                border: "1px solid rgba(255,255,255,0.25)",
-              }}
-            >
-              <Gavel className="w-5 h-5 text-white" />
-            </div>
+            <Image
+              src="/logo-iabogados.png"
+              alt="IAbogados"
+              width={48}
+              height={48}
+              className="flex-shrink-0 drop-shadow-lg"
+              style={{ objectFit: "contain" }}
+              priority
+            />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-white leading-tight drop-shadow-md">IAbogados</p>
-              <p className="text-[10px] text-blue-200/80 leading-tight">Abogados Colombia</p>
+              <p className="text-[10px] text-[#E4D2A4] leading-tight">Plataforma Jurídica</p>
             </div>
             <button
               onClick={() => setExpandido(false)}

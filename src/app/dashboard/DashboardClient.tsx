@@ -57,7 +57,7 @@ export default function DashboardClient() {
   // 🆕 Cargar usuario real y sus expedientes
   useEffect(() => {
     const cargar = async () => {
-      const token = localStorage.getItem("IAbogados_token");
+      const token = localStorage.getItem("iabogar_token");
       if (!token) {
         router.push("/login");
         return;
@@ -117,7 +117,7 @@ export default function DashboardClient() {
 
     setCreando(true);
     try {
-      const token = localStorage.getItem("IAbogados_token");
+      const token = localStorage.getItem("iabogar_token");
       const res = await fetch("/api/v1/expedientes", {
         method: "POST",
         headers: {

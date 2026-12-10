@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "^1.17.0",
     "@libsql/client": "^0.18.0",
     "@sentry/nextjs": "^11.25.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "bcryptjs": "^3.0.3",
     "chart.js": "^4.6.2",
     "docx": "^9.16.2",
