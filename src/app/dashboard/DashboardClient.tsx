@@ -23,6 +23,9 @@ interface Usuario {
   plan: string;
   usados: number;
   maximo: number;
+  email?: string;
+  especialidad?: string;
+  tarjeta_profesional?: string;
 }
 
 const ACCESOS_RAPIDOS = [
@@ -81,6 +84,9 @@ export default function DashboardClient() {
             plan: a.plan_id || "free",
             usados: a.llamadas_ia_usadas || 0,
             maximo: 100,
+            email: a.email || "",
+            especialidad: a.especialidad || "",
+            tarjeta_profesional: a.tarjeta_profesional || "",
           });
         }
 
@@ -155,7 +161,10 @@ export default function DashboardClient() {
   return (
     <main className="relative min-h-screen overflow-hidden">
       {/* Sidebar */}
-      <Sidebar onWidthChange={setSidebarWidth} usuario={usuario} />
+      <Sidebar
+        onWidthChange={setSidebarWidth}
+        usuario={usuario}
+      />
 
       {/* Contenido */}
       <div
@@ -181,18 +190,21 @@ export default function DashboardClient() {
               <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogar Dashboard</h1>
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
-            <div
-              className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105"
+            {/* 🆕 Chip plan → Link a /planes */}
+            <Link
+              href="/planes"
+              className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
               style={{
                 background: "linear-gradient(180deg, #E4D2A4 0%, #DAA520 40%, #B8860B 100%)",
                 boxShadow: "0 6px 0 #8B6914, 0 10px 20px rgba(218,165,32,0.45)",
                 border: "1px solid rgba(255,255,255,0.4)",
               }}
+              title="Ver planes y actualizar"
             >
               <Zap className="w-4 h-4 text-[#0d1b2a]" />
               <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">{usuario.plan}</span>
               <span className="text-xs text-[#0d1b2a]/70 font-semibold">{usuario.usados}/{usuario.maximo}</span>
-            </div>
+            </Link>
           </div>
         </header>
 
@@ -229,7 +241,6 @@ export default function DashboardClient() {
               Mis Expedientes
               <span className="text-sm font-normal text-white/50">({expedientes.length})</span>
             </h2>
-            {/* 🆕 Botón Nuevo expediente funcional */}
             <button
               onClick={() => setMostrarCrear(true)}
               className="px-5 py-2.5 rounded-xl font-semibold text-[#07182B] flex items-center gap-2 transition-all hover:-translate-y-1 hover:scale-105 active:translate-y-0"
