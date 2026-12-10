@@ -189,3 +189,6 @@ Thumbs.db
 # Scripts de seed (opcional, puedes subirlos si quieres)
 # scripts/
 >>>>>>> 89724a4 (feat: IAbogar v1.0 - Plataforma jurídica con búsqueda real de normas y jurisprudencia)
+
+# Sentry Config File
+.env.sentry-build-plugin
