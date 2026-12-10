@@ -88,7 +88,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("iabogar_token");
+    localStorage.removeItem("IAbogados_token");
     router.push("/login");
   };
 
@@ -180,7 +180,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
               <Gavel className="w-5 h-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-white leading-tight drop-shadow-md">IAbogar</p>
+              <p className="text-sm font-bold text-white leading-tight drop-shadow-md">IAbogados</p>
               <p className="text-[10px] text-blue-200/80 leading-tight">Abogados Colombia</p>
             </div>
             <button

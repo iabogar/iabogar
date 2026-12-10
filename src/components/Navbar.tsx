@@ -22,7 +22,7 @@ export default function Navbar() {
             <span className="text-3xl">⚖️</span>
             <div>
               <h1 className="text-2xl font-serif font-bold text-oro-brillante">
-                IAbogar
+                IAbogados
               </h1>
               <p className="text-xs text-oro-suave tracking-wider">
                 Experiencia Inteligente en el Derecho

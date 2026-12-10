@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "IAbogar · Experiencia Inteligente en el Derecho",
+  title: "IAbogados · Experiencia Inteligente en el Derecho",
   description:
     "Plataforma de Inteligencia Artificial Jurídica para Colombia. Investigación jurídica, análisis asistido y gestión de expedientes.",
 };

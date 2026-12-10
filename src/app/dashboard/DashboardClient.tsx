@@ -57,7 +57,7 @@ export default function DashboardClient() {
   // 🆕 Cargar usuario real y sus expedientes
   useEffect(() => {
     const cargar = async () => {
-      const token = localStorage.getItem("iabogar_token");
+      const token = localStorage.getItem("IAbogados_token");
       if (!token) {
         router.push("/login");
         return;
@@ -117,7 +117,7 @@ export default function DashboardClient() {
 
     setCreando(true);
     try {
-      const token = localStorage.getItem("iabogar_token");
+      const token = localStorage.getItem("IAbogados_token");
       const res = await fetch("/api/v1/expedientes", {
         method: "POST",
         headers: {
@@ -187,7 +187,7 @@ export default function DashboardClient() {
         >
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div>
-              <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogar Dashboard</h1>
+              <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogados Dashboard</h1>
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
             {/* 🆕 Chip plan → Link a /planes */}

@@ -12,7 +12,7 @@ export default function Home() {
             El derecho, <span className="text-oro-brillante">inteligente</span>
           </h2>
           <p className="text-xl text-juridico mb-8 max-w-3xl mx-auto">
-            IAbogar es un entorno de trabajo jurídico profesional. Investigación
+            IAbogados es un entorno de trabajo jurídico profesional. Investigación
             con fuentes oficiales colombianas, análisis asistido por IA con
             protocolo de cero alucinaciones, y gestión de expedientes con
             aislamiento multi-tenant.
@@ -66,7 +66,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="py-8 px-6 text-center text-sm text-juridico border-t border-oro-suave/20">
         <p>
-          © 2026 IAbogar · Colombia ·{" "}
+          © 2026 IAbogados · Colombia ·{" "}
           <span className="text-oro-intenso">Experiencia Inteligente en el Derecho</span>
         </p>
       </footer>

@@ -40,7 +40,7 @@ export async function exportarAPDF(expediente: Expediente, fases: Fases) {
   // Encabezado
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.text("IABOGAR", pageWidth / 2, y, { align: "center" });
+  doc.text("IAbogados", pageWidth / 2, y, { align: "center" });
   y += 8;
   doc.setFontSize(12);
   doc.text("Experiencia Inteligente en el Derecho", pageWidth / 2, y, { align: "center" });
@@ -156,7 +156,7 @@ export async function exportarAPDF(expediente: Expediente, fases: Fases) {
     doc.setPage(i);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text(`IAbogar - ${expediente.numero} - Página ${i} de ${pageCount}`, pageWidth / 2, 290, { align: "center" });
+    doc.text(`IAbogados - ${expediente.numero} - Página ${i} de ${pageCount}`, pageWidth / 2, 290, { align: "center" });
   }
 
   // Guardar
@@ -170,7 +170,7 @@ export async function exportarAWord(expediente: Expediente, fases: Fases) {
   // Título
   children.push(
     new Paragraph({
-      text: "IABOGAR",
+      text: "IABOGADOS",
       heading: HeadingLevel.HEADING_1,
       alignment: AlignmentType.CENTER,
     }),
