@@ -3,7 +3,6 @@ import { getDb } from "@/lib/turso";
 import { hashPassword, generateToken } from "@/lib/auth";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
-import { calcularTrialEnds, DIAS_TRIAL } from "@/lib/trial";
 
 const registerSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -11,6 +10,7 @@ const registerSchema = z.object({
   nombre: z.string().min(2, "El nombre es requerido"),
   especialidad: z.string().optional(),
   tarjeta_profesional: z.string().optional(),
+  codigo_beta: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -36,20 +36,65 @@ export async function POST(req: NextRequest) {
     // Hash de contraseña
     const hashedPassword = await hashPassword(data.password);
     const id = uuidv4();
-
-    // 🆕 Calcular fecha de expiración del trial (14 días)
-    const trialEnds = calcularTrialEnds();
     const periodoInicio = new Date().toISOString();
 
-    // 🆕 Crear abogado CON TRIAL PRO AUTOMÁTICO
-    // NOTA: usamos plan_id (no plan) porque así se llama la columna real
+    // 🆕 Valores por defecto: FREE (sin trial)
+    let planId = "FREE";
+    let planTrial = 0;
+    let trialEnds = null;
+    let consultasIaLimite = 5; // FREE = 5 consultas/mes
+    let creditosDisponibles = 0;
+    let betaCode = null;
+    let betaExpiresAt = null;
+    let mensajeBienvenida = "🎉 ¡Bienvenido a IAbogados! Tienes 5 consultas IA/mes gratis.";
+
+    // 🆕 Si viene con código beta, aplicar sus beneficios
+    if (data.codigo_beta && data.codigo_beta.trim().length > 0) {
+      const codigoResult = await db.execute({
+        sql: "SELECT * FROM codigos_beta WHERE codigo = ?",
+        args: [data.codigo_beta.trim()],
+      });
+
+      if (codigoResult.rows.length > 0) {
+        const codigo = codigoResult.rows[0] as any;
+
+        if (codigo.usos_actuales < codigo.usos_maximos) {
+          // Código válido, aplicar beneficios
+          const betaExpires = new Date();
+          betaExpires.setDate(betaExpires.getDate() + codigo.dias_acceso);
+
+          planId = "PRO";
+          planTrial = 1;
+          trialEnds = betaExpires.toISOString();
+          consultasIaLimite = codigo.dias_acceso >= 180 ? 500 : 200;
+          creditosDisponibles = codigo.dias_acceso >= 180 ? 200 : 100;
+          betaCode = data.codigo_beta.trim();
+          betaExpiresAt = betaExpires.toISOString();
+
+          // Marcar código como usado
+          await db.execute({
+            sql: "UPDATE codigos_beta SET usos_actuales = usos_actuales + 1 WHERE codigo = ?",
+            args: [data.codigo_beta.trim()],
+          });
+
+          mensajeBienvenida = `🎟️ ¡Código canjeado! Tienes ${codigo.dias_acceso} días de acceso PRO con ${consultasIaLimite} consultas IA/mes.`;
+        } else {
+          mensajeBienvenida = "⚠️ Este código ya fue usado. Tienes 5 consultas IA/mes gratis.";
+        }
+      } else {
+        mensajeBienvenida = "⚠️ Código no válido. Tienes 5 consultas IA/mes gratis.";
+      }
+    }
+
+    // Crear abogado
     await db.execute({
       sql: `INSERT INTO abogados (
               id, email, password, nombre, especialidad, tarjeta_profesional,
               plan_id, plan_trial, trial_ends_at,
               consultas_ia_usadas, consultas_ia_limite, creditos_disponibles,
-              periodo_inicio, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              periodo_inicio, beta_code, beta_expires_at,
+              created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         id,
         data.email,
@@ -57,15 +102,17 @@ export async function POST(req: NextRequest) {
         data.nombre,
         data.especialidad || "",
         data.tarjeta_profesional || "",
-        "PRO",              // 🆕 plan_id = PRO durante el trial
-        1,                  // 🆕 plan_trial = true (SQLite usa 1/0)
-        trialEnds,          // 🆕 Expira en 14 días
-        0,                  // 🆕 Consultas usadas = 0
-        100,                // 🆕 Límite PRO = 100 consultas
-        0,                  // 🆕 Sin créditos extra aún
-        periodoInicio,      // 🆕 Inicio del periodo
-        periodoInicio,      // 🆕 created_at
-        periodoInicio,      // 🆕 updated_at
+        planId,
+        planTrial,
+        trialEnds,
+        0,
+        consultasIaLimite,
+        creditosDisponibles,
+        periodoInicio,
+        betaCode,
+        betaExpiresAt,
+        periodoInicio,
+        periodoInicio,
       ],
     });
 
@@ -82,16 +129,16 @@ export async function POST(req: NextRequest) {
           nombre: data.nombre,
           especialidad: data.especialidad,
           tarjeta_profesional: data.tarjeta_profesional,
-          // 🆕 Información del trial
-          plan_id: "PRO",
-          plan_trial: true,
+          plan_id: planId,
+          plan_trial: planTrial === 1,
           trial_ends_at: trialEnds,
-          dias_trial_restantes: DIAS_TRIAL,
-          consultas_ia_limite: 100,
+          dias_trial_restantes: trialEnds ? Math.ceil((new Date(trialEnds).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0,
+          consultas_ia_limite: consultasIaLimite,
           consultas_ia_usadas: 0,
-          creditos_disponibles: 0,
+          creditos_disponibles: creditosDisponibles,
+          beta_code: betaCode,
         },
-        mensaje: `🎉 ¡Bienvenido! Tienes ${DIAS_TRIAL} días de acceso PRO gratis.`,
+        mensaje: mensajeBienvenida,
       },
       {
         headers: { "Content-Type": "application/json; charset=utf-8" },

@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>IAbogados - Guía de Códigos Beta</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 2cm;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #1a1a2e;
+      line-height: 1.6;
+      background: #fff;
+    }
+    .page {
+      page-break-after: always;
+      padding: 2cm;
+    }
+    .page:last-child {
+      page-break-after: auto;
+    }
+    
+    /* PORTADA */
+    .portada {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      text-align: center;
+      background: linear-gradient(135deg, #07182B 0%, #102B4E 50%, #1a3a6e 100%);
+      color: white;
+      padding: 3cm;
+    }
+    .portada .logo {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+    .portada h1 {
+      font-size: 42px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      background: linear-gradient(180deg, #E4D2A4 0%, #DAA520 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .portada h2 {
+      font-size: 24px;
+      font-weight: 300;
+      color: #E4D2A4;
+      margin-bottom: 40px;
+    }
+    .portada .info {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(228,210,164,0.3);
+      border-radius: 12px;
+      padding: 20px 30px;
+      margin-top: 30px;
+      font-size: 14px;
+    }
+    .portada .fecha {
+      margin-top: 40px;
+      font-size: 16px;
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* SECCIONES */
+    h1.section-title {
+      font-size: 28px;
+      color: #07182B;
+      border-bottom: 3px solid #DAA520;
+      padding-bottom: 10px;
+      margin-bottom: 25px;
+    }
+    h2 {
+      font-size: 20px;
+      color: #102B4E;
+      margin: 25px 0 12px 0;
+    }
+    h3 {
+      font-size: 16px;
+      color: #1a3a6e;
+      margin: 18px 0 8px 0;
+    }
+    p {
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    ul {
+      margin: 10px 0 15px 25px;
+    }
+    li {
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    /* TABLAS */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+      font-size: 12px;
+    }
+    th {
+      background: #07182B;
+      color: #E4D2A4;
+      padding: 10px 8px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    tr:nth-child(even) td {
+      background: #f8f9fa;
+    }
+    .vip-row td {
+      background: #fff9e6 !important;
+      font-weight: 600;
+    }
+
+    /* CAJAS */
+    .caja {
+      background: #f8f9fa;
+      border-left: 4px solid #DAA520;
+      padding: 15px 20px;
+      margin: 15px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .caja-vip {
+      background: linear-gradient(135deg, #fff9e6 0%, #fff4cc 100%);
+      border-left-color: #DAA520;
+    }
+    .caja-normal {
+      background: linear-gradient(135deg, #e8f4f8 0%, #d4ecf5 100%);
+      border-left-color: #3B82F6;
+    }
+    .caja-campana {
+      background: linear-gradient(135deg, #e8f8f0 0%, #d4f0e3 100%);
+      border-left-color: #10B981;
+    }
+
+    /* CÓDIGOS */
+    .codigo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 15px 0;
+    }
+    .codigo-item {
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #07182B;
+    }
+    .codigo-item.vip {
+      background: #fff9e6;
+      border-color: #DAA520;
+    }
+
+    /* ESTADÍSTICAS */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 20px 0;
+    }
+    .stat-box {
+      background: linear-gradient(135deg, #07182B 0%, #102B4E 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat-box .numero {
+      font-size: 36px;
+      font-weight: 800;
+      color: #E4D2A4;
+    }
+    .stat-box .label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      margin-top: 5px;
+    }
+
+    /* PIE DE PÁGINA */
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #888;
+      margin-top: 30px;
+      padding-top: 15px;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    /* PRINT */
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .page {
+        page-break-after: always;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PORTADA -->
+  <div class="page portada">
+    <div class="logo">⚖️</div>
+    <h1>IAbogados</h1>
+    <h2>Guía de Códigos Beta y Sistema de Trials</h2>
+    <div class="info">
+      <strong>Plataforma de Inteligencia Artificial Jurídica</strong><br>
+      Primera en Colombia · Diciembre 2026
+    </div>
+    <div class="fecha">
+      Documento generado el 11 de diciembre de 2026
+    </div>
+  </div>
+
+  <!-- SECCIÓN 1: RESUMEN DEL SISTEMA -->
+  <div class="page">
+    <h1 class="section-title">1. Resumen del Sistema</h1>
+    
+    <div class="caja">
+      <strong>🎯 Objetivo:</strong> Permitir que abogados colombianos prueben IAbogados gratis antes de suscribirse, 
+      generando confianza y validando el producto antes del lanzamiento comercial.
+    </div>
+
+    <h2>1.1 Cómo funciona el Trial Automático</h2>
+    <ul>
+      <li><strong>Cada usuario nuevo</strong> recibe automáticamente <strong>14 días de acceso PRO</strong> al registrarse</li>
+      <li>Durante el trial tiene <strong>100 consultas IA/mes</strong> incluidas</li>
+      <li>Al vencer el trial, el sistema baja automáticamente al plan <strong>FREE (5 consultas/mes)</strong></li>
+      <li>El usuario puede <strong>canjear un código beta</strong> para extender el acceso</li>
+    </ul>
+
+    <h2>1.2 Cómo funciona los Códigos Beta</h2>
+    <ul>
+      <li>Cada código es <strong>único y de un solo uso</strong></li>
+      <li>Al canjearlo, el usuario recibe acceso PRO por los días especificados</li>
+      <li>El sistema registra qué código usó cada usuario (auditoría completa)</li>
+      <li>Los códigos no se pueden transferir ni reutilizar</li>
+    </ul>
+
+    <h2>1.3 Estadísticas Actuales</h2>
+    <div class="stats">
+      <div class="stat-box">
+        <div class="numero">205</div>
+        <div class="label">Códigos totales</div>
+      </div>
+      <div class="stat-box">
+        <div class="numero">204</div>
+        <div class="label">Disponibles</div>
+      </div>
+      <div class="stat-box">
+        <div class="numero">1</div>
+        <div class="label">Canjeados</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2: PLANES Y LÍMITES -->
+  <div class="page">
+    <h1 class="section-title">2. Planes y Límites de IA</h1>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Plan</th>
+          <th>Consultas IA/mes</th>
+          <th>Créditos extra</th>
+          <th>Precio (COP)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>FREE</strong></td>
+          <td>5</td>
+          <td>0</td>
+          <td>$0</td>
+        </tr>
+        <tr>
+          <td><strong>PRO (Trial)</strong></td>
+          <td>100</td>
+          <td>0</td>
+          <td>$0 (14 días)</td>
+        </tr>
+        <tr>
+          <td><strong>PRO</strong></td>
+          <td>100</td>
+          <td>0</td>
+          <td>$59.900/mes</td>
+        </tr>
+        <tr>
+          <td><strong>EMPRESARIAL</strong></td>
+          <td>500</td>
+          <td>0</td>
+          <td>$179.900/mes</td>
+        </tr>
+        <tr>
+          <td><strong>BUFETE</strong></td>
+          <td>2,000</td>
+          <td>0</td>
+          <td>$499.900/mes</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2.1 Tipos de Códigos Beta</h2>
+
+    <div class="caja caja-vip">
+      <h3>🌟 VIP - 180 días</h3>
+      <p><strong>Para:</strong> Abogados influyentes, presidentes de colegios, profesores universitarios</p>
+      <p><strong>Beneficios:</strong> 180 días PRO + 500 consultas IA/mes + 200 créditos extra</p>
+      <p><strong>Cantidad:</strong> 15 códigos</p>
+    </div>
+
+    <div class="caja caja-normal">
+      <h3>⭐ NORMAL - 90 días</h3>
+      <p><strong>Para:</strong> Beta cerrada, abogados de confianza, feedback detallado</p>
+      <p><strong>Beneficios:</strong> 90 días PRO + 200 consultas IA/mes + 100 créditos extra</p>
+      <p><strong>Cantidad:</strong> 40 códigos</p>
+    </div>
+
+    <div class="caja caja-campana">
+      <h3>📢 CAMPAÑA - 30 días</h3>
+      <p><strong>Para:</strong> Campañas en LinkedIn, redes sociales, eventos</p>
+      <p><strong>Beneficios:</strong> 30 días PRO + 200 consultas IA/mes + 100 créditos extra</p>
+      <p><strong>Cantidad:</strong> 150 códigos</p>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: ESTRATEGIA DE DISTRIBUCIÓN -->
+  <div class="page">
+    <h1 class="section-title">3. Estrategia de Distribución</h1>
+
+    <h2>3.1 Fase 1: VIP (Semana 1)</h2>
+    <div class="caja caja-vip">
+      <p><strong>Objetivo:</strong> 5-10 abogados influyentes que den credibilidad al producto</p>
+      <p><strong>Acción:</strong> Envío personalizado por email o WhatsApp</p>
+      <p><strong>Mensaje clave:</strong> "Te ofrezco acceso VIP como fundador. A cambio, tu feedback y testimonio."</p>
+    </div>
+
+    <h2>3.2 Fase 2: Beta Cerrada (Semana 2-3)</h2>
+    <div class="caja caja-normal">
+      <p><strong>Objetivo:</strong> 20-30 abogados de confianza para feedback detallado</p>
+      <p><strong>Acción:</strong> Invitación directa a colegas conocidos</p>
+      <p><strong>Mensaje clave:</strong> "Quiero que seas de los primeros en probarlo. 90 días gratis."</p>
+    </div>
+
+    <h2>3.3 Fase 3: Campaña LinkedIn (Semana 4)</h2>
+    <div class="caja caja-campana">
+      <p><strong>Objetivo:</strong> 30-50 abogados pioneros vía redes sociales</p>
+      <p><strong>Acción:</strong> Publicación en LinkedIn + respuesta por DM</p>
+      <p><strong>Mensaje clave:</strong> "Comenta QUIERO y te envío tu código de 30 días gratis"</p>
+    </div>
+
+    <h2>3.4 Fase 4: Reserva</h2>
+    <div class="caja">
+      <p><strong>Objetivo:</strong> Guardar códigos para futuras campañas</p>
+      <p><strong>Usos:</strong> Partnerships con universidades, eventos, regalos corporativos</p>
+    </div>
+
+    <h2>3.5 Costo por Código</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Consultas totales</th>
+          <th>Costo Claude (aprox.)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>VIP (180 días)</td>
+          <td>~3,000</td>
+          <td>~$270.000 COP</td>
+        </tr>
+        <tr>
+          <td>Normal (90 días)</td>
+          <td>~600</td>
+          <td>~$54.000 COP</td>
+        </tr>
+        <tr>
+          <td>Campaña (30 días)</td>
+          <td>~200</td>
+          <td>~$18.000 COP</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><em>* Costo estimado asumiendo uso completo. En la práctica, el 80% de usuarios usa menos del 50%.</em></p>
+  </div>
+
+  <!-- SECCIÓN 4: ANEXO - CÓDIGOS VIP -->
+  <div class="page">
+    <h1 class="section-title">4. Anexo A: Códigos VIP (180 días)</h1>
+    <p><strong>Total:</strong> 15 códigos | <strong>Beneficios:</strong> 180 días PRO + 500 IA/mes + 200 créditos</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Código</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr class="vip-row">
+          <td>1</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025662745-0EI14U</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>2</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025663329-K6THBK</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>3</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025663693-VZPBKA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>4</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025663827-Y7U0XJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>5</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025663959-P4IOAC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>6</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025697501-0JVMK3</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>7</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025698037-YM72IU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>8</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025698406-R2OJD0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>9</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025698532-R5UM58</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>10</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025698661-UF8FAZ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>11</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025811508-ID1MYN</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>12</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025813376-5IR3I1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>13</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025814055-RNDOG8</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>14</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025814240-TEIEHU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr class="vip-row">
+          <td>15</td>
+          <td style="font-family: 'Courier New', monospace; font-weight: 600;">BETA-1797025814370-0OT3OD</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <div class="footer">
+      IAbogados · Documento confidencial · 11 de diciembre de 2026
+    </div>
+  </div>
+
+  <!-- SECCIÓN 5: ANEXO - CÓDIGOS NORMAL -->
+  <div class="page">
+    <h1 class="section-title">5. Anexo B: Códigos Normal (90 días)</h1>
+    <p><strong>Total:</strong> 40 códigos | <strong>Beneficios:</strong> 90 días PRO + 200 IA/mes + 100 créditos</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Código</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>1</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG01</td>
+          <td>❌ Usado</td>
+        </tr>
+        
+        <tr>
+          <td>2</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG02</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>3</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG03</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>4</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG04</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG05</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>6</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG06</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>7</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG07</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>8</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG08</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>9</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG09</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>10</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-2026-ABOG10</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>11</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025652230-64F1EB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>12</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025652906-0JLWVZ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>13</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653286-R3E9CG</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>14</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653447-T0O8FS</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>15</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653575-ESBEL0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>16</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653700-AG9A67</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>17</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653832-PDX1F2</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>18</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025653941-LPO59O</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>19</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025654071-7KGQAG</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>20</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025654184-E99UFA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>21</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025687123-KQSBPN</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>22</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025687944-HHOOME</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>23</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025688360-8MMELY</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>24</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025688496-CRCB1Y</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>25</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025688623-PDCFFE</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>26</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025688746-NL3SMA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>27</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025688884-J079U0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>28</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025689010-7SU2IU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>29</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025689144-PV5IWD</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>30</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025689263-PPR4UC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>31</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025699219-ISQN6E</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>32</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025699706-BPJ7G1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>33</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700047-E7UEX2</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>34</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700179-YE0XT5</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>35</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700303-8IIC62</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>36</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700435-GH0J69</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>37</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700586-D1HN30</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>38</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700722-CIHW6Y</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>39</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700852-DUPWH0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>40</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025700986-8EYF8O</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <div class="footer">
+      IAbogados · Documento confidencial · 11 de diciembre de 2026
+    </div>
+  </div>
+
+  <!-- SECCIÓN 6: ANEXO - CÓDIGOS CAMPAÑA -->
+  <div class="page">
+    <h1 class="section-title">6. Anexo C: Códigos Campaña (30 días)</h1>
+    <p><strong>Total:</strong> 150 códigos | <strong>Beneficios:</strong> 30 días PRO + 200 IA/mes + 100 créditos</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Código</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>1</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025654712-K9W2H3</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>2</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025655226-AFQ4WT</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>3</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025655599-HTFRQJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>4</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025655750-6XXK4Y</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>5</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025655886-TYOG21</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>6</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656031-JSWNCV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>7</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656183-A53RHW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>8</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656321-0Q6JTL</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>9</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656455-UV1AR0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>10</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656592-CJKA62</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>11</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656735-AX7X55</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>12</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025656877-762MGN</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>13</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657011-L0AWAI</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>14</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657145-DRJVIM</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>15</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657280-RIWHH1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>16</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657405-GRSQK0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>17</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657544-S0LWSV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>18</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657679-VIQZYI</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>19</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657820-B2ED17</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>20</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025657966-0YBHP3</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>21</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658100-2LFQG7</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>22</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658230-WD5I4K</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>23</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658375-JHG3MH</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>24</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658511-ME9KQD</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>25</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658640-TJKWF6</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>26</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658771-41BOAE</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>27</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025658931-B4KCF2</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>28</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659065-ZFG0VW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>29</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659195-LORXPV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>30</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659325-MLHWV3</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>31</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659457-ZVR55B</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>32</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659649-TUN3CC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>33</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659791-BKDRQD</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>34</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025659909-NB1LOL</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>35</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660037-TSLAGR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>36</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660167-9I3JHW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>37</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660303-6DA5HU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>38</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660444-ECSVMQ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>39</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660578-QO91MA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>40</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660713-O04STE</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>41</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660851-975TQI</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>42</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025660982-NWTABR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>43</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661118-NH2AWX</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>44</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661278-ICDPT4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>45</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661410-M4CQ74</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>46</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661547-0RER33</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>47</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661687-V6VP01</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>48</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661821-MFGNY4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>49</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025661955-5JIA3T</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>50</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025662083-O36Z7T</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>51</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025690226-RDL4PY</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>52</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025690726-1X7I5Q</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>53</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691052-6KPTLC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>54</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691169-M3FA8R</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>55</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691284-3MCDNR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>56</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691396-GOV4W1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>57</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691514-WFZHDV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>58</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691625-RHX221</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>59</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691740-P9ETMP</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>60</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025691913-HUSRLX</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>61</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692032-IHIG9C</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>62</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692143-C1KSPC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>63</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692273-FCBIAD</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>64</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692386-HJQFH6</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>65</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692496-K4VBAB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>66</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692610-9NBHTV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>67</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692721-SUCVSV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>68</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692834-CYBASH</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>69</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025692953-QHDKEV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>70</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693066-SLK0KC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>71</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693182-0VBZOS</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>72</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693296-RP6601</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>73</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693413-YIY9P8</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>74</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693528-W2RGPS</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>75</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693642-DC1QRG</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>76</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693754-LTP3I3</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>77</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693872-IA6149</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>78</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025693980-K8VEJ4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>79</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694099-DIVMDB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>80</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694216-MMYAWG</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>81</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694349-SIKXLA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>82</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694470-VL80MA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>83</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694586-J2Y1GO</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>84</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694696-W8D68O</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>85</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694869-XGO7EZ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>86</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025694985-ELTP3L</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>87</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695098-TSYKUH</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>88</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695208-SKMWOP</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>89</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695323-V67HPU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>90</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695447-XOKNG4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>91</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695573-ZJGIKZ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>92</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695687-8GCHIB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>93</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695807-LDAAJZ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>94</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025695953-PQJ3CW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>95</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696072-85HZ1A</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>96</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696196-WMD5VV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>97</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696307-VKDCBA</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>98</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696422-M17YE7</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>99</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696535-HCOKX7</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>100</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025696705-4H8TOU</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>101</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025701596-TU5YCW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>102</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702130-RQDQMJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>103</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702511-UD16VF</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>104</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702632-ENATV7</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>105</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702746-RUF65V</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>106</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702880-KOZJ0K</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>107</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025702982-2MNH0E</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>108</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703109-BW33PN</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>109</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703227-OCVTJS</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>110</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703365-65128Z</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>111</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703495-HRBZIX</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>112</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703643-7NGHX8</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>113</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703764-E6Y8I8</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>114</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025703896-192AJH</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>115</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704018-64XKLK</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>116</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704161-X40DJV</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>117</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704276-I4TYIH</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>118</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704414-B8RGOJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>119</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704543-KX68T1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>120</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704689-TI42Q9</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>121</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704798-3LUTAB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>122</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025704933-5NVBS0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>123</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705042-SA5LGL</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>124</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705174-FNIWFJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>125</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705290-RWO8FN</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>126</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705420-U7TEZQ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>127</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705533-GOUZRW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>128</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705664-K61UBR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>129</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705781-19RGHB</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>130</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025705914-GHE360</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>131</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706024-AD3PF0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>132</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706158-GFA4JR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>133</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706269-G4TTH4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>134</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706420-DOZ3OC</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>135</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706545-QLNFRG</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>136</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706747-THCCEM</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>137</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706850-UW3DX7</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>138</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025706982-13L49X</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>139</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707096-56YHH4</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>140</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707229-Z30ER0</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>141</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707366-9GOK3X</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>142</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707509-7MMUR1</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>143</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707640-MZ5UNJ</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>144</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707811-Z64A7I</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>145</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025707921-TIIKTE</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>146</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025708053-LO7XLX</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>147</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025708173-KZAR7R</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>148</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025708331-E3AVTL</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>149</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025708454-OQUYGW</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+        <tr>
+          <td>150</td>
+          <td style="font-family: 'Courier New', monospace;">BETA-1797025708595-30MDJR</td>
+          <td>✅ Disponible</td>
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <div class="footer">
+      IAbogados · Documento confidencial · 11 de diciembre de 2026
+    </div>
+  </div>
+
+</body>
+</html>

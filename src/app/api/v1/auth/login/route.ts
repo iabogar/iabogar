@@ -43,12 +43,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 🆕 Verificar si el trial está activo o venció
-    const planEfectivo = obtenerPlanEfectivo(abogado);
+    // 🆕 Verificar si el trial o código beta venció
+    const trialActivo = tieneTrialActivo(abogado);
     const diasRestantes = diasRestantesTrial(abogado);
+    const planEfectivo = obtenerPlanEfectivo(abogado);
     const limiteIA = obtenerLimiteIA(abogado);
 
-    // Si el trial venció, actualizar a FREE automáticamente
+    // Si el trial/código venció, bajar a FREE
     if (trialVencido(abogado)) {
       await db.execute({
         sql: "UPDATE abogados SET plan_id = 'FREE', plan_trial = 0 WHERE id = ?",
@@ -72,20 +73,24 @@ export async function POST(req: NextRequest) {
           id: abogado.id,
           nombre: abogado.nombre,
           email: abogado.email,
-          // 🆕 Información del plan y trial
+          // Plan y trial
           plan_id: planEfectivo,
-          plan_trial: tieneTrialActivo(abogado),
+          plan_trial: trialActivo,
           dias_trial_restantes: diasRestantes,
           trial_ends_at: abogado.trial_ends_at || null,
-          // 🆕 Límites de IA
+          beta_code: abogado.beta_code || null,
+          beta_expires_at: abogado.beta_expires_at || null,
+          // Límites de IA
           consultas_ia_limite: limiteIA,
           consultas_ia_usadas: abogado.consultas_ia_usadas ?? 0,
           consultas_ia_disponibles: Math.max(0, limiteIA - (abogado.consultas_ia_usadas ?? 0)),
           creditos_disponibles: abogado.creditos_disponibles ?? 0,
-          // Datos legacy (para compatibilidad con frontend existente)
+          // Datos adicionales
           especialidad: abogado.especialidad,
           tarjeta_profesional: abogado.tarjeta_profesional,
         },
+        // 🆕 Flag para el frontend: ¿debe mostrar modal de upgrade?
+        requiere_upgrade: !trialActivo && planEfectivo === "FREE",
       },
       { headers: { "Content-Type": "application/json; charset=utf-8" } }
     );
