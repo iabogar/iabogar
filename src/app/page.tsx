@@ -2,10 +2,31 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import Navbar from "@/components/Navbar";
 
 export default function Home() {
   const router = useRouter();
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (tituloRef.current) {
+      const colores = ["#DAA520", "#FFE066", "#1A3A5C", "#3A7CA5"];
+      let indice = 0;
+      
+      const animar = () => {
+        if (tituloRef.current) {
+          tituloRef.current.style.color = colores[indice];
+          tituloRef.current.style.textShadow = `0 2px 8px ${colores[indice]}88, 0 0 20px ${colores[indice]}66`;
+          indice = (indice + 1) % colores.length;
+        }
+      };
+      
+      animar();
+      const intervalo = setInterval(animar, 1250);
+      return () => clearInterval(intervalo);
+    }
+  }, []);
 
   return (
     <main className="relative min-h-screen overflow-hidden">
@@ -21,7 +42,7 @@ export default function Home() {
         }}
       />
 
-      {/* Overlay blanco suave para legibilidad */}
+      {/* Overlay blanco suave */}
       <div className="fixed inset-0 -z-10 bg-white/40" />
 
       <Navbar />
@@ -29,7 +50,7 @@ export default function Home() {
       {/* Hero */}
       <section className="pt-36 md:pt-40 pb-20 px-6 relative z-10">
         <div className="max-w-5xl mx-auto text-center">
-          {/* Logo IAbogados - bajado para móvil */}
+          {/* Logo IAbogados */}
           <div className="mb-8 mt-4 md:mt-8 relative z-10">
             <Image
               src="/logo-iabogados.png"
@@ -42,15 +63,26 @@ export default function Home() {
             />
           </div>
 
-          {/* Título dinámico */}
+          {/* Título dinámico con JavaScript */}
           <h2
-            className="titulo-dinamico mx-auto mb-6 relative z-10"
-            style={{ maxWidth: "900px" }}
+            ref={tituloRef}
+            className="mx-auto mb-6 relative z-10"
+            style={{
+              maxWidth: "900px",
+              fontFamily: "'Playfair Display', Georgia, serif",
+              fontWeight: 900,
+              fontSize: "clamp(1.5rem, 4vw, 2.5rem)",
+              letterSpacing: "-0.01em",
+              lineHeight: 1.2,
+              color: "#DAA520",
+              textShadow: "0 2px 8px rgba(218,165,32,0.8), 0 0 20px rgba(255,224,102,0.6)",
+              transition: "color 1s ease, text-shadow 1s ease",
+            }}
           >
             Experiencia Inteligente en el Derecho
           </h2>
 
-          {/* Descripción con mejor contraste */}
+          {/* Descripción */}
           <p
             className="text-lg md:text-xl mb-10 max-w-3xl mx-auto font-semibold leading-relaxed relative z-10"
             style={{
@@ -129,29 +161,6 @@ export default function Home() {
       <footer className="py-8 px-6 text-center text-sm text-azul-profundo/70 border-t border-oro-suave/20 bg-white/40 backdrop-blur-sm relative z-10">
         <p>© 2026 IAbogados · Colombia · <span className="text-oro-intenso font-semibold">Experiencia Inteligente en el Derecho</span></p>
       </footer>
-
-      {/* Estilos para título dinámico */}
-      <style>{`
-        @keyframes cambioDoradoAzul {
-          0% { color: #DAA520 !important; text-shadow: 0 2px 8px rgba(218,165,32,0.8), 0 0 20px rgba(255,224,102,0.6) !important; }
-          25% { color: #FFE066 !important; text-shadow: 0 2px 8px rgba(255,224,102,0.8), 0 0 20px rgba(218,165,32,0.6) !important; }
-          50% { color: #1A3A5C !important; text-shadow: 0 2px 8px rgba(26,58,92,0.8), 0 0 20px rgba(58,124,165,0.6) !important; }
-          75% { color: #3A7CA5 !important; text-shadow: 0 2px 8px rgba(58,124,165,0.8), 0 0 20px rgba(26,58,92,0.6) !important; }
-          100% { color: #DAA520 !important; text-shadow: 0 2px 8px rgba(218,165,32,0.8), 0 0 20px rgba(255,224,102,0.6) !important; }
-        }
-        .titulo-dinamico {
-          font-family: 'Playfair Display', Georgia, serif !important;
-          font-weight: 900 !important;
-          font-size: clamp(1.5rem, 4vw, 2.5rem) !important;
-          letter-spacing: -0.01em !important;
-          line-height: 1.2 !important;
-          animation: cambioDoradoAzul 5s ease-in-out infinite !important;
-          -webkit-text-fill-color: initial !important;
-          background: none !important;
-          -webkit-background-clip: initial !important;
-          background-clip: initial !important;
-        }
-      `}</style>
     </main>
   );
 }
