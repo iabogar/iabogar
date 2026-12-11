@@ -7,8 +7,8 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, FolderOpen, Search, Brain, PenLine, Scale,
   BarChart3, Megaphone, FileText, Sparkles, ChevronLeft, ChevronRight,
-  Crown, LogOut, User, Settings, Plus, Calculator, BookOpen,
-  ScrollText, Gavel, X,
+  Crown, LogOut, User, Settings, Calculator, BookOpen,
+  ScrollText, X,
 } from "lucide-react";
 import ModalGlosario from "./ModalGlosario";
 import ModalTerminos from "./ModalTerminos";
@@ -89,7 +89,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("iabogar_token");  // ✅ Correcto
+    localStorage.removeItem("iabogar_token");
     router.push("/login");
   };
 
@@ -102,7 +102,6 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
   const esActivo = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
-  // Función para manejar clic en ACCESOS
   const handleAccesoClick = (item: NavItem) => {
     if (item.id === "glosario") {
       setMostrarGlosario(true);
@@ -272,7 +271,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
               );
             })}
 
-            {/* ===== ACCESOS (con modales) ===== */}
+            {/* ===== ACCESOS ===== */}
             <div className="pt-4 px-1">
               <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200/70 mb-2">Accesos</p>
             </div>
@@ -435,7 +434,7 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
 
           <div className="w-8 h-px my-1" style={{ background: "rgba(255,255,255,0.2)" }} />
 
-          {/* ACCESOS en modo colapsado (con modales) */}
+          {/* ACCESOS en modo colapsado */}
           {ACCESOS.map((item) => {
             const Icono = item.icon;
             const hovered = hoveredIcon === item.id;
