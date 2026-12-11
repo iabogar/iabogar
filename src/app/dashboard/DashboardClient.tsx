@@ -17,15 +17,24 @@ interface Expediente {
   created_at: string;
 }
 
+// 🆕 Interfaz actualizada con todas las propiedades del trial y IA
 interface Usuario {
   nombre: string;
   iniciales: string;
-  plan: string;
-  usados: number;
-  maximo: number;
+  plan?: string;
+  plan_id?: string;
+  usados?: number;
+  maximo?: number;
   email?: string;
   especialidad?: string;
   tarjeta_profesional?: string;
+  plan_trial?: boolean;
+  dias_trial_restantes?: number;
+  trial_ends_at?: string | null;
+  consultas_ia_usadas?: number;
+  consultas_ia_limite?: number;
+  consultas_ia_disponibles?: number;
+  creditos_disponibles?: number;
 }
 
 const ACCESOS_RAPIDOS = [
@@ -78,19 +87,31 @@ export default function DashboardClient() {
             .join("")
             .slice(0, 2)
             .toUpperCase();
+          
+          // 🆕 Objeto usuario COMPLETO con trial y límites de IA
           setUsuario({
             nombre: a.nombre,
             iniciales,
-            plan: a.plan_id || "free",
-            usados: a.llamadas_ia_usadas || 0,
-            maximo: 100,
+            plan: a.plan_id || "FREE",
+            plan_id: a.plan_id || "FREE",
+            usados: a.consultas_ia_usadas || 0,
+            maximo: a.consultas_ia_limite || 5,
             email: a.email || "",
             especialidad: a.especialidad || "",
             tarjeta_profesional: a.tarjeta_profesional || "",
+            // 🆕 Propiedades del trial
+            plan_trial: a.plan_trial === 1 || a.plan_trial === true,
+            dias_trial_restantes: a.dias_trial_restantes || 0,
+            trial_ends_at: a.trial_ends_at || null,
+            // 🆕 Límites de IA
+            consultas_ia_usadas: a.consultas_ia_usadas || 0,
+            consultas_ia_limite: a.consultas_ia_limite || 5,
+            consultas_ia_disponibles: a.consultas_ia_disponibles || 0,
+            creditos_disponibles: a.creditos_disponibles || 0,
           });
         }
 
-        // 2. Obtener expedientes del usuario (el endpoint ya filtra por abogado_id)
+        // 2. Obtener expedientes del usuario
         const resExp = await fetch("/api/v1/expedientes", {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -190,7 +211,7 @@ export default function DashboardClient() {
               <h1 className="text-xl font-serif font-bold text-white drop-shadow-md">IAbogados Dashboard</h1>
               <p className="text-xs text-[#E4D2A4]">Expedientes Jurídicos</p>
             </div>
-            {/* 🆕 Chip plan → Link a /planes */}
+            {/* 🆕 Chip plan con info del trial */}
             <Link
               href="/planes"
               className="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all hover:-translate-y-1 hover:scale-105 cursor-pointer"
@@ -202,8 +223,12 @@ export default function DashboardClient() {
               title="Ver planes y actualizar"
             >
               <Zap className="w-4 h-4 text-[#0d1b2a]" />
-              <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">{usuario.plan}</span>
-              <span className="text-xs text-[#0d1b2a]/70 font-semibold">{usuario.usados}/{usuario.maximo}</span>
+              <span className="text-xs font-bold text-[#0d1b2a] uppercase tracking-wider">
+                {usuario.plan_trial ? "PRO Trial" : (usuario.plan_id || usuario.plan || "FREE")}
+              </span>
+              <span className="text-xs text-[#0d1b2a]/70 font-semibold">
+                {usuario.consultas_ia_usadas ?? 0}/{usuario.consultas_ia_limite ?? 5}
+              </span>
             </Link>
           </div>
         </header>

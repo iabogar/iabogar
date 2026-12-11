@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/turso";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { tieneTrialActivo, diasRestantesTrial, obtenerPlanEfectivo, obtenerLimiteIA, trialVencido } from "@/lib/trial";
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
 
     const abogado = result.rows[0] as any;
 
-    // 🔑 Fix: convertir a string explícitamente
+    // Verificar contraseña
     const passwordHash = String(abogado.password || "");
     const passwordValid = await bcrypt.compare(password, passwordHash);
 
@@ -42,9 +43,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 🆕 Verificar si el trial está activo o venció
+    const planEfectivo = obtenerPlanEfectivo(abogado);
+    const diasRestantes = diasRestantesTrial(abogado);
+    const limiteIA = obtenerLimiteIA(abogado);
+
+    // Si el trial venció, actualizar a FREE automáticamente
+    if (trialVencido(abogado)) {
+      await db.execute({
+        sql: "UPDATE abogados SET plan_id = 'FREE', plan_trial = 0 WHERE id = ?",
+        args: [abogado.id],
+      });
+    }
+
     const JWT_SECRET = process.env.JWT_SECRET || "super_secreto_iabogar_2026_cambio_esto_en_produccion";
 
-    // 🔑 Fix: convertir id a string
     const token = jwt.sign(
       { id: String(abogado.id), email: abogado.email },
       JWT_SECRET,
@@ -59,7 +72,19 @@ export async function POST(req: NextRequest) {
           id: abogado.id,
           nombre: abogado.nombre,
           email: abogado.email,
-          plan_id: abogado.plan_id,
+          // 🆕 Información del plan y trial
+          plan_id: planEfectivo,
+          plan_trial: tieneTrialActivo(abogado),
+          dias_trial_restantes: diasRestantes,
+          trial_ends_at: abogado.trial_ends_at || null,
+          // 🆕 Límites de IA
+          consultas_ia_limite: limiteIA,
+          consultas_ia_usadas: abogado.consultas_ia_usadas ?? 0,
+          consultas_ia_disponibles: Math.max(0, limiteIA - (abogado.consultas_ia_usadas ?? 0)),
+          creditos_disponibles: abogado.creditos_disponibles ?? 0,
+          // Datos legacy (para compatibilidad con frontend existente)
+          especialidad: abogado.especialidad,
+          tarjeta_profesional: abogado.tarjeta_profesional,
         },
       },
       { headers: { "Content-Type": "application/json; charset=utf-8" } }

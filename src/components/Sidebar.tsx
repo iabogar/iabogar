@@ -15,18 +15,8 @@ import ModalTerminos from "./ModalTerminos";
 
 interface SidebarProps {
   onWidthChange?: (width: number) => void;
-  usuario?: {
-    nombre: string;
-    iniciales: string;
-    plan: string;
-    usados: number;
-    maximo: number;
-    email?: string;
-    especialidad?: string;
-    tarjeta_profesional?: string;
-  };
+  usuario?: any;
 }
-
 interface NavItem {
   id: string;
   label: string;
@@ -315,28 +305,80 @@ export default function Sidebar({ onWidthChange, usuario }: SidebarProps) {
           </nav>
 
           {/* Go Pro */}
-          <div className="p-3">
-            <Link
-              href="/planes"
-              className="rounded-xl p-3 flex items-center gap-3 transition-all hover:scale-[1.02]"
-              style={{ background: "rgba(218,165,32,0.15)", border: "1px solid rgba(218,165,32,0.35)", boxShadow: "inset 0 1px 0 rgba(255,224,102,0.15)" }}
-            >
-              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "rgba(218,165,32,0.2)", border: "2px solid #DAA520", boxShadow: "0 0 12px rgba(218,165,32,0.4)" }}>
-                <Crown className="w-4 h-4 text-[#FFE066]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-white leading-tight">Plan {usuario?.plan?.toUpperCase() || "FREE"}</p>
-                <div className="mt-1 h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.15)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${porcentaje}%`, background: "linear-gradient(90deg,#E4D2A4,#DAA520)" }} />
-                </div>
-                <p className="text-[9px] text-blue-200/80 mt-0.5">{usados}/{maximo} IA usadas</p>
-              </div>
-              <span className="px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-[#0d1b2a] flex-shrink-0" style={{ background: "linear-gradient(180deg,#FFE066,#DAA520)", boxShadow: "0 3px 0 #8B6914" }}>
-                Upgrade
-              </span>
-            </Link>
-          </div>
+          {/* Plan + Trial + IA Usage */}
+<div className="p-3 space-y-2">
+  {/* Banner de Trial (solo si está en trial) */}
+  {usuario?.plan_trial && usuario?.dias_trial_restantes > 0 && (
+    <div className="rounded-xl p-3 border" style={{ 
+      background: "linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(5,150,105,0.15) 100%)",
+      border: "1px solid rgba(16,185,129,0.4)",
+      boxShadow: "0 0 20px rgba(16,185,129,0.2)"
+    }}>
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-lg">🎁</span>
+        <p className="text-xs font-bold text-emerald-300">Trial PRO Activo</p>
+      </div>
+      <p className="text-[10px] text-white/90 mb-2">
+        Te quedan <span className="font-bold text-emerald-300">{usuario?.dias_trial_restantes} días</span> de acceso completo
+      </p>
+      <Link 
+        href="/planes"
+        className="block text-center text-[10px] font-bold py-1.5 rounded-lg transition-all hover:scale-[1.02]"
+        style={{ 
+          background: "linear-gradient(180deg,#10B981,#059669)",
+          color: "#ffffff",
+          boxShadow: "0 2px 0 #047857"
+        }}
+      >
+        Mantener PRO →
+      </Link>
+    </div>
+  )}
 
+  {/* Chip de IA Usage */}
+  <div className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}>
+    <div className="flex items-center justify-between mb-2">
+      <p className="text-[10px] font-bold text-white/90">🧠 Consultas IA</p>
+      <p className="text-[9px] text-blue-200/80">
+        {usuario?.consultas_ia_usadas ?? 0}/{usuario?.consultas_ia_limite ?? 5}
+      </p>
+    </div>
+    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.15)" }}>
+      <div 
+        className="h-full rounded-full transition-all"
+        style={{ 
+          width: `${Math.min(((usuario?.consultas_ia_usadas ?? 0) / (usuario?.consultas_ia_limite ?? 5)) * 100, 100)}%`,
+          background: (usuario?.consultas_ia_usadas ?? 0) >= (usuario?.consultas_ia_limite ?? 5) 
+            ? "linear-gradient(90deg,#EF4444,#DC2626)" 
+            : "linear-gradient(90deg,#E4D2A4,#DAA520)"
+        }}
+      />
+    </div>
+    {(usuario?.creditos_disponibles ?? 0) > 0 && (
+      <p className="text-[9px] text-[#FFE066] mt-1">+ {usuario?.creditos_disponibles} créditos extra</p>
+    )}
+  </div>
+
+  {/* Botón Upgrade (solo si NO está en trial) */}
+  {!usuario?.plan_trial && (
+    <Link
+      href="/planes"
+      className="rounded-xl p-3 flex items-center gap-3 transition-all hover:scale-[1.02]"
+      style={{ background: "rgba(218,165,32,0.15)", border: "1px solid rgba(218,165,32,0.35)", boxShadow: "inset 0 1px 0 rgba(255,224,102,0.15)" }}
+    >
+      <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "rgba(218,165,32,0.2)", border: "2px solid #DAA520", boxShadow: "0 0 12px rgba(218,165,32,0.4)" }}>
+        <Crown className="w-4 h-4 text-[#FFE066]" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-bold text-white leading-tight">Plan {usuario?.plan_id || usuario?.plan || "FREE"}</p>
+        <p className="text-[9px] text-blue-200/80 mt-0.5">{usados}/{maximo} IA usadas</p>
+      </div>
+      <span className="px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-[#0d1b2a] flex-shrink-0" style={{ background: "linear-gradient(180deg,#FFE066,#DAA520)", boxShadow: "0 3px 0 #8B6914" }}>
+        Upgrade
+      </span>
+    </Link>
+  )}
+</div>
           {/* Avatar */}
           <div className="relative p-3 pt-2 border-t" style={{ borderColor: "rgba(255,255,255,0.15)" }}>
             <button onClick={() => setMenuAvatar(!menuAvatar)} className="flex items-center gap-3 w-full rounded-xl p-1 hover:bg-white/10 transition-colors">
