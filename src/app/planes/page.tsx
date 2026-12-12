@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 interface Plan {
   id: string;
@@ -15,8 +15,10 @@ interface Plan {
   features: string;
 }
 
-export default function PlanesPage() {
+// 🆕 Componente interno que usa useSearchParams (evita error de prerendering)
+function PlanesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [planes, setPlanes] = useState<Plan[]>([]);
   const [planActual, setPlanActual] = useState<string>("free");
   const [loading, setLoading] = useState(true);
@@ -35,6 +37,15 @@ export default function PlanesPage() {
       return;
     }
 
+    // 🆕 Verificar si viene de Wompi con pago exitoso
+    const exito = searchParams.get("exito");
+    if (exito === "1") {
+      setMensaje("✅ ¡Pago recibido! Tu plan se activará en unos minutos.");
+      setTimeout(() => {
+        router.replace("/planes");
+      }, 5000);
+    }
+
     cargarDatos();
   }, []);
 
@@ -43,7 +54,6 @@ export default function PlanesPage() {
       const token = localStorage.getItem("iabogar_token");
       const headers = { Authorization: `Bearer ${token}` };
 
-      // Cargar planes
       const resPlanes = await fetch("/api/v1/planes", { headers });
       const textoPlanes = await resPlanes.text();
       try {
@@ -55,7 +65,6 @@ export default function PlanesPage() {
         console.error("Error parseando planes:", textoPlanes.substring(0, 100));
       }
 
-      // Cargar plan actual
       const resMe = await fetch("/api/v1/auth/me", { headers });
       const textoMe = await resMe.text();
       try {
@@ -87,13 +96,13 @@ export default function PlanesPage() {
     try {
       const token = localStorage.getItem("iabogar_token");
 
-      const res = await fetch("/api/v1/suscripcion", {
+      const res = await fetch("/api/v1/suscripcion/crear", {
         method: "POST",
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ plan_id: planId }),
+        body: JSON.stringify({ plan: planId }),
       });
 
       const texto = await res.text();
@@ -104,12 +113,13 @@ export default function PlanesPage() {
         throw new Error("El servidor no respondió correctamente");
       }
 
-      if (res.ok) {
-        setPlanActual(planId);
-        setMensaje(`✅ ¡Suscripción actualizada a ${data.plan?.nombre || planId}!`);
-        setTimeout(() => setMensaje(""), 5000);
+      if (res.ok && data.checkout_url) {
+        setMensaje("🔄 Redirigiendo a Wompi para completar el pago...");
+        setTimeout(() => {
+          window.location.href = data.checkout_url;
+        }, 1500);
       } else {
-        setError(data.message || "Error al actualizar suscripción");
+        setError(data.message || "Error al crear la suscripción");
       }
     } catch (err: any) {
       setError(err.message || "Error de conexión");
@@ -160,7 +170,6 @@ export default function PlanesPage() {
       <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/90" />
 
       <div className="relative z-10 min-h-screen flex flex-col">
-        {/* Header */}
         <header className="border-b border-white/20 backdrop-blur-md bg-white/5">
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -189,7 +198,6 @@ export default function PlanesPage() {
         </header>
 
         <div className="flex-1 max-w-7xl mx-auto px-6 py-8 w-full">
-          {/* Mensajes */}
           {mensaje && (
             <div
               className="mb-6 px-4 py-3 rounded-xl text-center text-sm font-medium"
@@ -214,7 +222,6 @@ export default function PlanesPage() {
             </div>
           )}
 
-          {/* Plan actual */}
           <div
             className="mb-8 rounded-2xl p-5 text-center"
             style={{
@@ -230,7 +237,6 @@ export default function PlanesPage() {
             </p>
           </div>
 
-          {/* Tarjetas de planes */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {planes.map((plan) => {
               const esActual = plan.id === planActual;
@@ -254,14 +260,12 @@ export default function PlanesPage() {
                     `,
                   }}
                 >
-                  {/* Icono y nombre */}
                   <div className="text-center mb-4">
                     <div className="text-5xl mb-2">{getIconoPlan(plan.id)}</div>
                     <h3 className="text-2xl font-bold text-white mb-1">{plan.nombre}</h3>
                     <p className="text-sm text-white/60">{plan.descripcion}</p>
                   </div>
 
-                  {/* Precio */}
                   <div className="text-center mb-6 py-4 rounded-xl" style={{ background: "rgba(0,0,0,0.2)" }}>
                     <p className="text-3xl font-bold" style={{ color }}>
                       {plan.precio_mensual === 0 ? "Gratis" : formatarMoneda(plan.precio_mensual)}
@@ -271,7 +275,6 @@ export default function PlanesPage() {
                     </p>
                   </div>
 
-                  {/* Características */}
                   <div className="space-y-3 mb-6">
                     <div className="flex items-center gap-2 text-sm text-white/80">
                       <span className="text-green-400">✓</span>
@@ -293,7 +296,6 @@ export default function PlanesPage() {
                     )}
                   </div>
 
-                  {/* Botón */}
                   <button
                     onClick={() => handleSuscribirse(plan.id)}
                     disabled={cargandoPlan !== null}
@@ -317,20 +319,45 @@ export default function PlanesPage() {
                       ? "⏳ Procesando..."
                       : esActual
                       ? "✓ Plan Actual"
-                      : "Seleccionar Plan"}
+                      : "Suscribirme con Wompi"}
                   </button>
                 </div>
               );
             })}
           </div>
 
-          {/* Nota legal */}
+          <div className="mt-8 text-center">
+            <p className="text-xs text-white/50 mb-3">Métodos de pago aceptados:</p>
+            <div className="flex items-center justify-center gap-4 flex-wrap">
+              <span className="px-3 py-1 rounded-lg bg-white/10 text-xs text-white/70">💳 Tarjeta</span>
+              <span className="px-3 py-1 rounded-lg bg-white/10 text-xs text-white/70">📱 Nequi</span>
+              <span className="px-3 py-1 rounded-lg bg-white/10 text-xs text-white/70">📱 Daviplata</span>
+              <span className="px-3 py-1 rounded-lg bg-white/10 text-xs text-white/70">🏦 PSE</span>
+            </div>
+          </div>
+
           <div className="mt-8 text-center text-xs text-white/40">
-            <p>Al suscribirte aceptas los términos y condiciones de IAbogar.</p>
-            <p className="mt-1">Los pagos se procesan de forma segura. Puedes cancelar en cualquier momento.</p>
+            <p>Al suscribirte aceptas los términos y condiciones de IAbogados.</p>
+            <p className="mt-1">Los pagos se procesan de forma segura por Wompi (Bancolombia).</p>
+            <p className="mt-1">Puedes cancelar en cualquier momento.</p>
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+// 🆕 Wrapper con Suspense para evitar error de prerendering con useSearchParams
+export default function PlanesPage() {
+  return (
+    <Suspense fallback={
+      <main className="relative min-h-screen flex items-center justify-center">
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/Abogado.jpg')" }} />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#07182B]/80 via-[#102B4E]/70 to-[#07182B]/90" />
+        <div className="relative z-10 text-white text-xl">⏳ Cargando planes...</div>
+      </main>
+    }>
+      <PlanesContent />
+    </Suspense>
   );
 }
