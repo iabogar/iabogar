@@ -104,15 +104,31 @@ export async function POST(req: NextRequest) {
         customer_email: abogado.email,
         reference: referencia,
         redirect_url: `${process.env.NEXT_PUBLIC_APP_URL || "https://iabogar.vercel.app"}/planes?exito=1`,
+        payment_method: {
+          type: "CARD",
+          installments: 1,
+        },
       }),
     });
 
     const wompiData = await wompiRes.json();
 
     if (!wompiRes.ok || !wompiData.data) {
-      console.error("Error creando transacción en Wompi:", wompiData);
+      console.error("❌ Error Wompi:", {
+        status: wompiRes.status,
+        statusText: wompiRes.statusText,
+        body: wompiData,
+        amount: planConfig.precio_cents,
+        email: abogado.email,
+        reference: referencia,
+        keyLength: process.env.WOMPI_PRIVATE_KEY?.length || 0,
+      });
       return NextResponse.json(
-        { error: "WOMPI_ERROR", message: "Error al crear el pago en Wompi" },
+        {
+          error: "WOMPI_ERROR",
+          message: "Error al crear el pago en Wompi",
+          detail: wompiData?.error_message || wompiData?.message || JSON.stringify(wompiData).substring(0, 200),
+        },
         { status: 500 }
       );
     }
@@ -133,7 +149,7 @@ export async function POST(req: NextRequest) {
           referencia,
           estado: "pendiente",
         },
-        checkout_url: wompiData.data.presigned_acceptance?.acceptance_url || 
+        checkout_url: wompiData.data.presigned_acceptance?.acceptance_url ||
                       `https://checkout.wompi.co/l/${wompiData.data.id}`,
         wompi_tx_id: wompiData.data.id,
       },
