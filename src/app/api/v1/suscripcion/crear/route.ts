@@ -5,25 +5,15 @@ import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
 const crearSchema = z.object({
-  plan: z.enum(["PRO", "EMPRESARIAL"], {
-    message: "Plan debe ser PRO o EMPRESARIAL",
-  }),
+  plan: z.string(),
 });
 
-// Precios en centavos (Wompi trabaja en centavos)
-const PRECIOS = {
-  PRO: 5990000,         // $59.900 COP
-  EMPRESARIAL: 17990000, // $179.900 COP
-};
-
-const DIAS_PLAN = {
-  PRO: 30,
-  EMPRESARIAL: 30,
-};
-
-const LIMITE_IA = {
-  PRO: 100,
-  EMPRESARIAL: 500,
+// 🆕 Mapeo de IDs de BD a nombres internos y precios
+const PLANES_CONFIG: Record<string, { nombre: string; precio_cents: number; dias: number; limite_ia: number }> = {
+  PRO: { nombre: "PRO", precio_cents: 5990000, dias: 30, limite_ia: 100 },
+  EMPRESARIAL: { nombre: "EMPRESARIAL", precio_cents: 17990000, dias: 30, limite_ia: 500 },
+  pro: { nombre: "PRO", precio_cents: 4990000, dias: 30, limite_ia: 100 },
+  premium: { nombre: "PREMIUM", precio_cents: 14990000, dias: 30, limite_ia: 500 },
 };
 
 export async function POST(req: NextRequest) {
@@ -47,6 +37,15 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const data = crearSchema.parse(body);
+
+    // 🆕 Validar que el plan exista en el mapeo
+    const planConfig = PLANES_CONFIG[data.plan];
+    if (!planConfig) {
+      return NextResponse.json(
+        { error: "INVALID_PLAN", message: `Plan '${data.plan}' no válido. Planes disponibles: PRO, EMPRESARIAL, pro, premium` },
+        { status: 400 }
+      );
+    }
 
     const db = getDb();
 
@@ -72,9 +71,9 @@ export async function POST(req: NextRequest) {
     // Calcular fechas
     const fechaInicio = new Date();
     const fechaFin = new Date();
-    fechaFin.setDate(fechaFin.getDate() + DIAS_PLAN[data.plan]);
+    fechaFin.setDate(fechaFin.getDate() + planConfig.dias);
 
-    // 🆕 Crear suscripción en BD (estado: pendiente)
+    // Crear suscripción en BD (estado: pendiente)
     await db.execute({
       sql: `INSERT INTO suscripciones 
             (id, abogado_id, plan, precio_cents, estado, wompi_reference, fecha_inicio, fecha_fin, created_at, updated_at)
@@ -82,8 +81,8 @@ export async function POST(req: NextRequest) {
       args: [
         suscripcionId,
         decoded.id,
-        data.plan,
-        PRECIOS[data.plan],
+        planConfig.nombre,
+        planConfig.precio_cents,
         referencia,
         fechaInicio.toISOString(),
         fechaFin.toISOString(),
@@ -92,7 +91,7 @@ export async function POST(req: NextRequest) {
       ],
     });
 
-    // 🆕 Llamar a Wompi para crear la transacción
+    // Llamar a Wompi para crear la transacción
     const wompiRes = await fetch("https://api.wompi.co/v1/transactions", {
       method: "POST",
       headers: {
@@ -100,15 +99,11 @@ export async function POST(req: NextRequest) {
         Authorization: `Bearer ${process.env.WOMPI_PRIVATE_KEY}`,
       },
       body: JSON.stringify({
-        amount_in_cents: PRECIOS[data.plan],
+        amount_in_cents: planConfig.precio_cents,
         currency: "COP",
         customer_email: abogado.email,
         reference: referencia,
         redirect_url: `${process.env.NEXT_PUBLIC_APP_URL || "https://iabogar.vercel.app"}/planes?exito=1`,
-        payment_method: {
-          type: "CARD",
-          installments: 1,
-        },
       }),
     });
 
@@ -133,8 +128,8 @@ export async function POST(req: NextRequest) {
         success: true,
         suscripcion: {
           id: suscripcionId,
-          plan: data.plan,
-          precio: PRECIOS[data.plan] / 100,
+          plan: planConfig.nombre,
+          precio: planConfig.precio_cents / 100,
           referencia,
           estado: "pendiente",
         },
